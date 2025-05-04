@@ -8,6 +8,7 @@ import HedgingRecommendations from './components/HedgingRecommendations';
 import PositionBuilder from './components/PositionBuilder';
 import VolatilitySurface3D from './components/VolatilitySurface3D';
 import CrossProductCorrelation from './components/CrossProductCorrelation';
+import SpreadPosition from './components/spread/SpreadPosition';
 
 function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -32,6 +33,14 @@ function App() {
       updateGreekProfile();
     }
   }, [positions, selectedProduct]);
+  
+  // Redirect to visible tabs if an invisible tab is accessed
+  useEffect(() => {
+    const allowedTabs = ['dashboard', 'spread'];
+    if (!allowedTabs.includes(activeTab)) {
+      setActiveTab('dashboard');
+    }
+  }, [activeTab]);
   
   // Update greek profile for selected product
   const updateGreekProfile = () => {
@@ -134,7 +143,7 @@ function App() {
           <div className="flex justify-between h-16">
             <div className="flex">
               <div className="flex-shrink-0 flex items-center">
-                <h1 className="text-xl font-bold text-gray-900">Option Portfolio Analysis</h1>
+                <h1 className="text-xl font-bold text-gray-900">PROP Portfolio Analysis</h1>
               </div>
               <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
                 <button 
@@ -145,84 +154,18 @@ function App() {
                     'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                   } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
                 >
-                  Dashboard
+                  Option Position
                 </button>
                 <button 
-                  onClick={() => setActiveTab('risk')}
+                  onClick={() => setActiveTab('spread')}
                   className={`${
-                    activeTab === 'risk' ? 
+                    activeTab === 'spread' ? 
                     'border-blue-500 text-gray-900' : 
                     'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                   } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
                 >
-                  Risk Analysis
+                  Spread Position
                 </button>
-                <button 
-                  onClick={() => setActiveTab('forecast')}
-                  className={`${
-                    activeTab === 'forecast' ? 
-                    'border-blue-500 text-gray-900' : 
-                    'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                  } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
-                >
-                  Forecasting
-                </button>
-                <button 
-                  onClick={() => setActiveTab('hedging')}
-                  className={`${
-                    activeTab === 'hedging' ? 
-                    'border-blue-500 text-gray-900' : 
-                    'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                  } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
-                >
-                  Hedging
-                </button>
-                <button 
-                  onClick={() => setActiveTab('correlation')}
-                  className={`${
-                    activeTab === 'correlation' ? 
-                    'border-blue-500 text-gray-900' : 
-                    'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                  } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
-                >
-                  Correlation
-                </button>
-                <button 
-                  onClick={() => setActiveTab('volatility')}
-                  className={`${
-                    activeTab === 'volatility' ? 
-                    'border-blue-500 text-gray-900' : 
-                    'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                  } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
-                >
-                  Vol Surface
-                </button>
-                <button 
-                  onClick={() => setActiveTab('builder')}
-                  className={`${
-                    activeTab === 'builder' ? 
-                    'border-blue-500 text-gray-900' : 
-                    'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                  } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
-                >
-                  Position Builder
-                </button>
-              </div>
-            </div>
-            
-            {/* Product Selector */}
-            <div className="hidden sm:ml-6 sm:flex sm:items-center">
-              <div className="ml-3 relative">
-                <select
-                  className="border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm px-4 py-2"
-                  value={selectedProduct}
-                  onChange={(e) => handleProductChange(e.target.value)}
-                >
-                  <option value="">Select Product</option>
-                  {products.map(product => (
-                    <option key={product} value={product}>{product}</option>
-                  ))}
-                </select>
               </div>
             </div>
           </div>
@@ -290,8 +233,13 @@ function App() {
             />
           )}
           
+          {/* Spread Position */}
+          {activeTab === 'spread' && (
+            <SpreadPosition onDataLoaded={handleDataLoaded} />
+          )}
+          
           {/* Empty state message when no positions are loaded */}
-          {activeTab !== 'dashboard' && positions.length === 0 && (
+          {activeTab !== 'dashboard' && activeTab !== 'spread' && positions.length === 0 && (
             <div className="text-center py-12 bg-white rounded-lg shadow">
               <h3 className="text-lg font-medium text-gray-900">No position data available</h3>
               <p className="mt-2 text-sm text-gray-500">
@@ -312,7 +260,7 @@ function App() {
       <footer className="bg-white border-t border-gray-200 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="text-center text-sm text-gray-500">
-            <p>Option Portfolio Analysis — Powered by Claude 3.7</p>
+            <p>PROP Portfolio Analysis — Powered by Claude 3.7</p>
             <p className="mt-1">Advanced volatility and risk analysis system with ML capabilities</p>
           </div>
         </div>
