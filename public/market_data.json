@@ -1,0 +1,20 @@
+{
+  "spot": 100,
+  "interestRate": 0.05,
+  "dividendYield": 0.02,
+  "volatility": 0.20,
+  "products": {
+    "NZ-MILK": {
+      "spot": 9.8,
+      "volatility": 0.25
+    },
+    "NZ-WMP": {
+      "spot": 4115,
+      "volatility": 0.22
+    },
+    "US-NFDM": {
+      "spot": 133.15,
+      "volatility": 0.28
+    }
+  }
+}
