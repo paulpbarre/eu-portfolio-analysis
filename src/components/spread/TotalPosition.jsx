@@ -80,18 +80,18 @@ export const TotalPosition = ({ portfolioData }) => {
 
   return (
     <div className="mb-8">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-gray-800 border-b-2 border-blue-500 pb-1">
+      <div className="px-4 py-3 bg-gradient-to-r from-gray-800 to-gray-700 text-white rounded-t-lg shadow-md">
+        <h2 className="text-lg font-semibold flex items-center">
           TOTAL POSITION
         </h2>
       </div>
-      <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+      <div className="bg-white rounded-b-lg shadow-lg overflow-hidden">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-gray-100">
-              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase border-b border-gray-200">Month</th>
+              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 whitespace-nowrap">Month</th>
               {allProducts.map(product => (
-                <th key={product} className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200">
+                <th key={product} className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 whitespace-nowrap">
                   {productNameMap[product] || product}
                 </th>
               ))}
@@ -101,16 +101,18 @@ export const TotalPosition = ({ portfolioData }) => {
             {/* Month rows */}
             {sortedMonths.map((month, index) => (
               <tr key={month} className={`border-b border-gray-100 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-gray-100`}>
-                <td className="px-3 py-2 text-sm font-medium text-gray-900">
+                <td className="px-3 py-2 text-sm font-medium text-gray-900 whitespace-nowrap">
                   {getFormattedMonth(month)}
                 </td>
                 {allProducts.map(product => {
                   const totalDelta = getTotalDeltaMT(portfolioData, month, product);
-                  // Apply conditional styling based on value
-                  const valueClass = totalDelta > 0 ? 'text-gray-900 font-medium' : 
-                                  totalDelta < 0 ? 'text-gray-900 font-medium' : '';
+                  
+                  // Apply background color based on value
+                  const bgClass = totalDelta > 0 ? 'bg-blue-50/50' : 
+                                  totalDelta < 0 ? 'bg-orange-50/50' : '';
+                  
                   return (
-                    <td key={product} className={`px-3 py-2 text-right tabular-nums ${valueClass}`}>
+                    <td key={product} className={`px-3 py-2 text-right tabular-nums font-medium ${bgClass}`}>
                       {totalDelta !== 0 ? Math.round(totalDelta).toLocaleString() : ''}
                     </td>
                   );
@@ -119,14 +121,17 @@ export const TotalPosition = ({ portfolioData }) => {
             ))}
 
             {/* Total row */}
-            <tr className="bg-gray-100 font-medium border-t border-gray-300">
-              <td className="px-3 py-2 text-sm font-bold text-gray-900">Total</td>
+            <tr className="bg-gray-700 text-white font-medium border-t border-gray-300">
+              <td className="px-3 py-2 text-sm font-bold">Total</td>
               {allProducts.map(product => {
                 const totalDelta = productTotals[product] || 0;
-                const valueClass = totalDelta > 0 ? 'text-gray-900' : 
-                                totalDelta < 0 ? 'text-gray-900' : '';
+                
+                // Cell background based on total delta
+                const cellBg = totalDelta > 0 ? 'bg-blue-600' : 
+                               totalDelta < 0 ? 'bg-orange-600' : '';
+                
                 return (
-                  <td key={product} className={`px-3 py-2 text-right font-semibold tabular-nums ${valueClass}`}>
+                  <td key={product} className={`px-3 py-2 text-right font-bold tabular-nums ${cellBg}`}>
                     {totalDelta !== 0 ? Math.round(totalDelta).toLocaleString() : '0'}
                   </td>
                 );
@@ -134,16 +139,20 @@ export const TotalPosition = ({ portfolioData }) => {
             </tr>
             
             {/* Product category totals */}
-            <tr className="bg-blue-50">
+            <tr className="bg-gradient-to-r from-blue-50 to-blue-100">
               <td colSpan={allProducts.length + 1} className="p-4">
-                <div className="space-y-3 text-sm">
-                  <div className="font-semibold text-gray-900 flex justify-between items-center">
-                    <span className="text-blue-700">SMP total:</span>
-                    <span className="tabular-nums">{Math.round(smpTotal).toLocaleString()}</span>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-white shadow rounded-lg p-3">
+                    <h3 className="text-blue-800 text-sm font-semibold mb-2">SMP Total</h3>
+                    <div className="text-2xl font-bold tabular-nums text-gray-900">
+                      {Math.round(smpTotal).toLocaleString()}
+                    </div>
                   </div>
-                  <div className="font-semibold text-gray-900 flex justify-between items-center">
-                    <span className="text-blue-700">BTR total:</span>
-                    <span className="tabular-nums">{Math.round(btrTotal).toLocaleString()}</span>
+                  <div className="bg-white shadow rounded-lg p-3">
+                    <h3 className="text-blue-800 text-sm font-semibold mb-2">BTR Total</h3>
+                    <div className="text-2xl font-bold tabular-nums text-gray-900">
+                      {Math.round(btrTotal).toLocaleString()}
+                    </div>
                   </div>
                 </div>
               </td>

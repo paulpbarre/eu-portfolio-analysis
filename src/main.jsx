@@ -7,10 +7,19 @@ import './index.css'
 window.fs = {
   readFile: (path, options) => {
     return new Promise((resolve, reject) => {
-      // For now, return empty data
-      if (path.includes('positions_')) {
-        // Return mock position data
-        fetch('/data/daily/positions_2025-01-31.csv')
+      // Parse the file name from the path
+      const fileName = path.split('/').pop();
+      
+      if (path.includes('positions_') || path.includes('Position_and_PnL_Report')) {
+        // Try to load the exact file if it exists
+        fetch(`/data/daily/${fileName}`)
+          .then(response => {
+            if (!response.ok) {
+              // If specific file not found, use default Position_and_PnL_Report.csv
+              return fetch('/data/daily/Position_and_PnL_Report.csv');
+            }
+            return response;
+          })
           .then(response => response.text())
           .then(data => resolve(data))
           .catch(err => reject(err));

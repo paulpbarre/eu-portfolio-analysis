@@ -76,12 +76,12 @@ export const VolTable = ({ name, product, data }) => {
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-gray-100">
-              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle">Month</th>
-              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle">Delta</th>
-              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle">Gamma</th>
-              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle">Vega</th>
-              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle">Theta</th>
-              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle">MTM</th>
+              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle whitespace-nowrap">Month</th>
+              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle whitespace-nowrap">Delta</th>
+              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle whitespace-nowrap">Gamma</th>
+              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle whitespace-nowrap">Vega</th>
+              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle whitespace-nowrap">Theta</th>
+              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 align-middle whitespace-nowrap">MTM</th>
             </tr>
           </thead>
           <tbody>
@@ -89,28 +89,42 @@ export const VolTable = ({ name, product, data }) => {
               const position = data.positions[month][product];
               if (!position) return null;
 
-              // Determine cell background based on delta value
+              // Determine row background based on month (alternating rows)
+              const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+              
+              // Determine cell backgrounds based on values
               const getDeltaBg = (value) => {
                 if (!value || value === 0) return '';
-                return value > 0 ? 'bg-green-50' : 'bg-red-50';
+                return value > 0 ? 'bg-blue-50' : 'bg-orange-50';
               };
+              
+              const getGreekBg = (value) => {
+                if (!value || Math.abs(value) < 0.0001) return '';
+                return Math.abs(value) > 1 ? 'bg-gray-100' : '';
+              };
+              
+              // Format values with appropriate precision
+              const formatDelta = (value) => value?.toFixed(2) || '';
+              const formatGamma = (value) => value?.toFixed(4) || '';
+              const formatVega = (value) => value?.toFixed(2) || '';
+              const formatTheta = (value) => value?.toFixed(2) || '';
 
               return (
-                <tr key={month} className={`border-b border-gray-100 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-gray-100`}>
-                  <td className="px-3 py-2 text-sm font-medium text-gray-900 align-middle">
+                <tr key={month} className={`border-b border-gray-100 ${rowBg} hover:bg-gray-100`}>
+                  <td className="px-3 py-2 text-sm font-medium text-gray-900 align-middle whitespace-nowrap">
                     {getFormattedMonth(month)}
                   </td>
                   <td className={`px-3 py-2 text-right font-medium tabular-nums align-middle ${getDeltaBg(position.Delta_inlots)}`}>
-                    {position.Delta_inlots?.toFixed(2) || ''}
+                    {formatDelta(position.Delta_inlots)}
                   </td>
-                  <td className="px-3 py-2 text-right text-gray-700 tabular-nums align-middle">
-                    {position.gamma?.toFixed(4) || ''}
+                  <td className={`px-3 py-2 text-right text-gray-700 tabular-nums align-middle ${getGreekBg(position.gamma)}`}>
+                    {formatGamma(position.gamma)}
                   </td>
-                  <td className="px-3 py-2 text-right text-gray-700 tabular-nums align-middle">
-                    {position.vega?.toFixed(2) || ''}
+                  <td className={`px-3 py-2 text-right text-gray-700 tabular-nums align-middle ${getGreekBg(position.vega)}`}>
+                    {formatVega(position.vega)}
                   </td>
-                  <td className="px-3 py-2 text-right text-gray-700 tabular-nums align-middle">
-                    {position.theta?.toFixed(2) || ''}
+                  <td className={`px-3 py-2 text-right text-gray-700 tabular-nums align-middle ${getGreekBg(position.theta)}`}>
+                    {formatTheta(position.theta)}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums align-middle">
                     <PnLDisplay value={position.pnl} fontSize="text-sm font-medium" />
@@ -118,22 +132,29 @@ export const VolTable = ({ name, product, data }) => {
                 </tr>
               );
             })}
-            <tr className="bg-gray-100 font-semibold border-t border-gray-300">
-              <td className="px-3 py-2 text-sm font-bold text-gray-900 align-middle">Total</td>
-              <td className={`px-3 py-2 text-right tabular-nums align-middle ${totals.delta > 0 ? 'text-green-700' : totals.delta < 0 ? 'text-red-700' : 'text-gray-900'}`}>
+            <tr className="bg-gray-700 text-white font-semibold border-t border-gray-300">
+              <td className="px-3 py-2 text-sm font-bold align-middle">Total</td>
+              <td className={`px-3 py-2 text-right tabular-nums align-middle ${totals.delta > 0 ? 'bg-blue-600' : totals.delta < 0 ? 'bg-orange-600' : ''}`}>
                 {totals.delta !== 0 ? totals.delta.toFixed(2) : '0.00'}
               </td>
-              <td className="px-3 py-2 text-right text-gray-900 tabular-nums align-middle">
+              <td className="px-3 py-2 text-right tabular-nums align-middle">
                 {totals.gamma !== 0 ? totals.gamma.toFixed(4) : '0.0000'}
               </td>
-              <td className="px-3 py-2 text-right text-gray-900 tabular-nums align-middle">
+              <td className="px-3 py-2 text-right tabular-nums align-middle">
                 {totals.vega !== 0 ? totals.vega.toFixed(2) : '0.00'}
               </td>
-              <td className="px-3 py-2 text-right text-gray-900 tabular-nums align-middle">
+              <td className="px-3 py-2 text-right tabular-nums align-middle">
                 {totals.theta !== 0 ? totals.theta.toFixed(2) : '0.00'}
               </td>
-              <td className="px-3 py-2 text-right text-gray-900 tabular-nums align-middle">
-                <PnLDisplay value={totals.mtm} defaultValue="$0" fontSize="text-sm font-semibold" />
+              <td className="px-3 py-2 text-right tabular-nums align-middle">
+                {totals.mtm >= 0 ? 
+                  <span className="bg-green-600 px-2 py-1 rounded text-white font-bold">
+                    ${Math.abs(Math.round(totals.mtm)).toLocaleString()}
+                  </span> : 
+                  <span className="bg-red-600 px-2 py-1 rounded text-white font-bold">
+                    -${Math.abs(Math.round(totals.mtm)).toLocaleString()}
+                  </span>
+                }
               </td>
             </tr>
           </tbody>

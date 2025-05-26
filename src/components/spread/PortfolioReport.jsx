@@ -5,21 +5,61 @@ import { RegularTable } from './tables/RegularTable';
 import { VolTable } from './tables/VolTable';
 
 /**
- * Portfolio type header component
+ * Portfolio type header component with enhanced styling
  */
-const PortfolioTypeHeader = ({ title, mtm }) => (
-  <div className="flex items-center gap-2 mt-6 mb-1">
-    <h2 className="text-lg font-semibold text-gray-800 inline-flex items-center border-b-2 border-gray-300 pb-1">
-      {title} Books
-    </h2>
-    <MTMDisplay value={mtm} fontSize="text-md" />
-  </div>
-);
+const PortfolioTypeHeader = ({ title, mtm }) => {
+  // Determine color accent based on portfolio type
+  const getAccentColor = (type) => {
+    switch(type) {
+      case 'DIRECTIONAL': return 'from-blue-500 to-blue-600';
+      case 'VOL': return 'from-purple-500 to-purple-600';
+      case 'CALENDAR': return 'from-indigo-500 to-indigo-600';
+      case 'PRODUCT': return 'from-green-500 to-green-600';
+      case 'EXCHANGE': return 'from-teal-500 to-teal-600';
+      default: return 'from-gray-500 to-gray-600';
+    }
+  };
+
+  return (
+    <div className="flex items-center">
+      <div className={`w-1.5 h-7 rounded bg-gradient-to-b ${getAccentColor(title)} mr-2`}></div>
+      <h2 className="text-lg font-semibold text-gray-800 flex items-center">
+        {title} Books
+      </h2>
+      <div className="ml-3">
+        <MTMDisplay value={mtm} fontSize="text-md" />
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Section container with visual separation
+ */
+const SectionContainer = ({ children, portfolioType }) => {
+  // Get background color based on portfolio type for subtle differentiation
+  const getBgColor = (type) => {
+    switch(type) {
+      case 'DIRECTIONAL': return 'bg-blue-50/30';
+      case 'VOL': return 'bg-purple-50/30';
+      case 'CALENDAR': return 'bg-indigo-50/30';
+      case 'PRODUCT': return 'bg-green-50/30';
+      case 'EXCHANGE': return 'bg-teal-50/30';
+      default: return 'bg-gray-50/30';
+    }
+  };
+
+  return (
+    <div className={`portfolio-section mb-8 p-4 rounded-lg ${getBgColor(portfolioType)} border border-gray-200`}>
+      {children}
+    </div>
+  );
+};
 
 /**
  * Main portfolio report component
  */
-export const PortfolioReport = ({ portfolioData }) => {
+export const PortfolioReport = ({ portfolioData, comparisonData = null, isComparing = false }) => {
   // Define portfolio types in the order they should appear
   const portfolioTypes = ['DIRECTIONAL', 'VOL', 'CALENDAR', 'PRODUCT', 'EXCHANGE', ''];
 
@@ -44,45 +84,49 @@ export const PortfolioReport = ({ portfolioData }) => {
         const bookTypeMTM = portfolios.reduce((total, [_, data]) => total + data.mtm, 0);
 
         return (
-          <div key={portfolioType} className="mb-8">
-            {portfolioType && (
-              <PortfolioTypeHeader 
-                title={portfolioType} 
-                mtm={bookTypeMTM}
-              />
-            )}
-            
-            {/* Ensure tables are rendered right after the header without extra padding */}
-            <div className="mt-2">
-              {portfolioType === 'VOL' ? (
-                <div className="grid grid-cols-2 gap-4">
-                  {portfolios.map(([name, data]) => (
-                    <div key={name} className="space-y-4">
-                      {data.products.map(product => (
-                        <VolTable 
-                          key={`${name}-${product}`}
-                          name={name}
-                          product={product}
-                          data={data}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className={`grid ${portfolioType === 'DIRECTIONAL' ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
-                  {portfolios.map(([name, data]) => (
-                    <div key={name} className={portfolioType === 'DIRECTIONAL' ? 'col-span-1' : ''}>
-                      <RegularTable 
-                        name={name}
-                        data={data}
-                        showNotional={['PRODUCT', 'EXCHANGE'].includes(portfolioType)}
-                      />
-                    </div>
-                  ))}
-                </div>
+          <div key={portfolioType}>
+            <SectionContainer portfolioType={portfolioType}>
+              {portfolioType && (
+                <PortfolioTypeHeader 
+                  title={portfolioType} 
+                  mtm={bookTypeMTM}
+                />
               )}
-            </div>
+              
+              {/* Ensure tables are rendered right after the header with consistent spacing */}
+              <div className="mt-4">
+                {portfolioType === 'VOL' ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {portfolios.map(([name, data]) => (
+                      <div key={name} className="space-y-4">
+                        {data.products.map(product => (
+                          <VolTable 
+                            key={`${name}-${product}`}
+                            name={name}
+                            product={product}
+                            data={data}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={`grid ${portfolioType === 'DIRECTIONAL' ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'} gap-4`}>
+                    {portfolios.map(([name, data]) => (
+                      <div key={name} className={portfolioType === 'DIRECTIONAL' ? 'col-span-1' : ''}>
+                        <RegularTable 
+                          name={name}
+                          data={data}
+                          showNotional={['PRODUCT', 'EXCHANGE'].includes(portfolioType)}
+                          comparisonData={comparisonData?.[name]}
+                          isComparing={isComparing}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </SectionContainer>
             
             {shouldAddPageBreak(index, portfolioTypes, portfolioData) && (
               <div className="pagebreak" />
@@ -90,6 +134,11 @@ export const PortfolioReport = ({ portfolioData }) => {
           </div>
         );
       })}
+      
+      {/* Print footer with page number */}
+      <div className="print-footer">
+        Page <span className="pageNumber"></span>
+      </div>
     </>
   );
 };

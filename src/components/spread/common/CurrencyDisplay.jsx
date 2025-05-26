@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getForwardCurvesCache } from '../../../utils/spread/forwardCurves';
 
 /**
  * Generic currency display component
@@ -187,17 +188,31 @@ const getStoredExchangeRates = () => {
   };
 };
 
-// Updated CurrencyMTMTotals component with exchange rate editor
+// Updated CurrencyMTMTotals component with forward curve display
 export const CurrencyMTMTotals = ({ data }) => {
   const [showDetails, setShowDetails] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [exchangeRates, setExchangeRates] = useState(getStoredExchangeRates());
+  const [forwardCurves, setForwardCurves] = useState(null);
   
-  // Calculate MTM by currency
+  // Load forward curves info
+  useEffect(() => {
+    const curves = getForwardCurvesCache();
+    if (curves && curves.EURUSD && curves.NZDUSD) {
+      setForwardCurves(curves);
+    }
+  }, [data]);
+  
+  // Calculate MTM by currency and collect forward rates used
   const openMTMByCurrency = {
     USD: 0,
     NZD: 0,
     EUR: 0
+  };
+  
+  const forwardRatesUsed = {
+    EUR: new Set(),
+    NZD: new Set()
   };
 
   // Sum up OpenMTM by currency for all products and months
@@ -206,9 +221,17 @@ export const CurrencyMTMTotals = ({ data }) => {
       const position = monthPositions[product];
       if (position?.OpenMTM && !isNaN(position.OpenMTM)) {
         if (['NZ-MILK', 'NZDUSD'].includes(product)) {
-          openMTMByCurrency.NZD += position.OpenMTM;
+          // For NZD products, OpenMTM is already in USD (converted using forward rates)
+          openMTMByCurrency.USD += position.OpenMTM;
+          if (position.forwardRate) {
+            forwardRatesUsed.NZD.add(position.forwardRate.toFixed(4));
+          }
         } else if (['EU-SMP-MA', 'EU-BUTTER-MA', 'EURUSD', 'CME EURUSD'].includes(product)) {
-          openMTMByCurrency.EUR += position.OpenMTM;
+          // For EUR products, OpenMTM is already in USD (converted using forward rates)
+          openMTMByCurrency.USD += position.OpenMTM;
+          if (position.forwardRate) {
+            forwardRatesUsed.EUR.add(position.forwardRate.toFixed(4));
+          }
         } else {
           openMTMByCurrency.USD += position.OpenMTM;
         }
@@ -217,16 +240,14 @@ export const CurrencyMTMTotals = ({ data }) => {
   });
 
   // Only render if there are non-zero currency totals
-  const hasValues = Object.values(openMTMByCurrency).some(total => total !== 0);
+  const hasValues = openMTMByCurrency.USD !== 0;
   if (!hasValues) return null;
   
-  // Calculate USD equivalent total using current exchange rates
-  const usdEquivalent = openMTMByCurrency.USD + 
-                      (openMTMByCurrency.EUR * exchangeRates.EUR) + 
-                      (openMTMByCurrency.NZD * exchangeRates.NZD);
+  // Since OpenMTM is already converted to USD using forward rates, use that directly
+  const usdEquivalent = openMTMByCurrency.USD;
   
-  // Check if we have multiple currencies with values
-  const hasMultipleCurrencies = Object.values(openMTMByCurrency).filter(v => v !== 0).length > 1;
+  // Check if we have FX products with forward rates
+  const hasForwardRates = forwardRatesUsed.EUR.size > 0 || forwardRatesUsed.NZD.size > 0;
 
   // Handle saving exchange rates
   const handleSaveRates = (newRates) => {
@@ -250,56 +271,65 @@ export const CurrencyMTMTotals = ({ data }) => {
           ${Math.abs(Math.round(usdEquivalent)).toLocaleString()}
         </span>
         
-        {/* Exchange rate editor button */}
-        {hasMultipleCurrencies && (
-          <button 
-            onClick={() => setIsEditorOpen(true)}
-            className="text-xs bg-blue-100 hover:bg-blue-200 px-2 py-1 rounded-md text-blue-700 ml-2 transition-colors shadow-sm"
-            title="Edit exchange rates"
-          >
-            FX Rates
-          </button>
+        {/* Forward curves indicator */}
+        {hasForwardRates && (
+          <span className="text-xs bg-purple-100 px-2 py-1 rounded-md text-purple-700 ml-2">
+            Using Forward Curves
+          </span>
         )}
         
-        {/* Toggle button for details when multiple currencies exist */}
-        {hasMultipleCurrencies && (
+        {/* Toggle button for details when forward rates exist */}
+        {hasForwardRates && (
           <button 
             onClick={() => setShowDetails(!showDetails)}
             className="text-xs text-blue-600 hover:text-blue-800 ml-2 underline"
           >
-            {showDetails ? 'Hide details' : 'Show details'}
+            {showDetails ? 'Hide FX details' : 'Show FX details'}
           </button>
         )}
       </div>
       
-      {/* Currency breakdown (shown when toggled or when there's just one currency) */}
-      {(showDetails || !hasMultipleCurrencies) && hasMultipleCurrencies && (
-        <div className="flex flex-wrap items-center gap-3 text-xs mt-2 pl-2 bg-gray-50 p-2 rounded-md">
-          {Object.entries(openMTMByCurrency).map(([currency, total]) => {
-            if (total === 0) return null;
-            const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : 'NZD';
-            const mtmColor = total >= 0 ? 'text-green-700 bg-green-50' : 'text-red-700 bg-red-50';
-            
-            return (
-              <span key={currency} className={`${mtmColor} px-2 py-1 rounded-md font-medium`}>
-                {currency}: {total >= 0 ? '' : '-'}
-                {symbol}{Math.abs(Math.round(total)).toLocaleString()}
+      {/* Forward rate details (shown when toggled) */}
+      {showDetails && hasForwardRates && (
+        <div className="flex flex-col gap-2 text-xs mt-2 pl-2 bg-gray-50 p-3 rounded-md">
+          <div className="font-medium text-gray-700">Forward Rates Used:</div>
+          
+          {forwardRatesUsed.EUR.size > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-gray-600">EUR/USD:</span>
+              <span className="font-mono text-gray-800">
+                {Array.from(forwardRatesUsed.EUR).sort().join(', ')}
               </span>
-            );
-          })}
-          <span className="text-gray-600 text-xs font-medium bg-gray-100 px-2 py-1 rounded-md">
-            EUR/USD: {exchangeRates.EUR.toFixed(4)}, NZD/USD: {exchangeRates.NZD.toFixed(4)}
-          </span>
+              {forwardCurves?.EURUSD && (
+                <span className="text-gray-500 text-xs">
+                  (Spot: {forwardCurves.EURUSD.spot?.toFixed(4)})
+                </span>
+              )}
+            </div>
+          )}
+          
+          {forwardRatesUsed.NZD.size > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-gray-600">NZD/USD:</span>
+              <span className="font-mono text-gray-800">
+                {Array.from(forwardRatesUsed.NZD).sort().join(', ')}
+              </span>
+              {forwardCurves?.NZDUSD && (
+                <span className="text-gray-500 text-xs">
+                  (Spot: {forwardCurves.NZDUSD.spot?.toFixed(4)})
+                </span>
+              )}
+            </div>
+          )}
+          
+          {forwardCurves && (
+            <div className="text-gray-500 text-xs mt-1">
+              Forward curves loaded from CSV files
+            </div>
+          )}
         </div>
       )}
       
-      {/* Exchange Rate Editor Modal */}
-      <ExchangeRateEditor 
-        isOpen={isEditorOpen}
-        onClose={() => setIsEditorOpen(false)}
-        exchangeRates={exchangeRates}
-        onSave={handleSaveRates}
-      />
     </div>
   );
 };

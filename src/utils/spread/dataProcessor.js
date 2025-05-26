@@ -2,6 +2,8 @@
  * Enhanced data processing utilities with improved FX handling
  */
 
+import { loadForwardCurves, getForwardRate, parseMaturityDate } from './forwardCurves';
+
 /**
  * Get the contract multiplier for MT conversion
  * @param {string} product - Product name
@@ -29,9 +31,11 @@ export const getMTConversion = (product) => {
 /**
  * Process raw CSV data into structured portfolio data
  * @param {Array} csvData - Raw CSV data rows
- * @returns {Object} - Processed portfolio data
+ * @returns {Promise<Object>} - Processed portfolio data
  */
-export const processPositionData = (csvData) => {
+export const processPositionData = async (csvData) => {
+  // Load forward curves at the start of processing
+  await loadForwardCurves();
   const portfolioData = {};
   const uk1Positions = csvData.filter(row => row.portfolio === 'PROPUK1');
   const tradingPnL = {};
@@ -420,18 +424,18 @@ export const processPositionData = (csvData) => {
   });
 
   // Final pass: Calculate weighted averages and open MTM
-  Object.entries(portfolioData).forEach(([subportfolioName, portfolio]) => {
+  for (const [subportfolioName, portfolio] of Object.entries(portfolioData)) {
     const bookCategory = getBookType(subportfolioName);
     
-    portfolio.products.forEach(product_name => {
-      if (!tradingPnL[subportfolioName]?.[product_name]) return;
+    for (const product_name of portfolio.products) {
+      if (!tradingPnL[subportfolioName]?.[product_name]) continue;
   
       // Process each month separately
-      Object.entries(tradingPnL[subportfolioName][product_name]).forEach(([monthKey, monthData]) => {
-        if (monthData.positions.length === 0) return;
+      for (const [monthKey, monthData] of Object.entries(tradingPnL[subportfolioName][product_name])) {
+        if (monthData.positions.length === 0) continue;
   
         const monthPosition = portfolio.positions[monthKey]?.[product_name];
-        if (!monthPosition) return;
+        if (!monthPosition) continue;
   
         // Calculate weighted average using FIFO for this specific month
         const monthPositions = monthData.positions;
@@ -447,17 +451,40 @@ export const processPositionData = (csvData) => {
           
           // Calculate OpenMTM using the same formula for all products
           const contractMultiplier = getContractMultiplier(product_name);
-          monthPosition.OpenMTM = Math.round((settlePrice - weightedAvgPrice) * lots * contractMultiplier);
+          let openMTM = (settlePrice - weightedAvgPrice) * lots * contractMultiplier;
+          
+          // For FX products, calculate MTM in the foreign currency then convert to USD
+          const isFxProduct = product_name === 'NZDUSD' || product_name === 'EURUSD' || product_name === 'CME EURUSD';
+          const isNonUsdProduct = ['NZ-MILK', 'EU-SMP-MA', 'EU-BUTTER-MA'].includes(product_name);
+          
+          if (isFxProduct || isNonUsdProduct) {
+            // Extract maturity date from monthKey if it's a maturity month
+            let maturityDate = null;
+            if (monthKey.startsWith('MAT.')) {
+              maturityDate = monthKey.substring(4); // Remove 'MAT.' prefix
+            } else if (isNonUsdProduct) {
+              // For commodity products, use the contract month as maturity
+              maturityDate = monthKey;
+            }
+            
+            // Get forward rate for the maturity
+            const forwardRate = await getForwardRate(product_name, maturityDate);
+            
+            // For direct FX products (EURUSD, NZDUSD), MTM is already in USD
+            // For commodity products in foreign currency, convert to USD
+            if (isNonUsdProduct) {
+              openMTM = openMTM * forwardRate;
+            }
+            
+            // Store the forward rate used for reference
+            monthPosition.forwardRate = forwardRate;
+          }
+          
+          monthPosition.OpenMTM = Math.round(openMTM);
         }
-
-        if (product_name === 'CME EURUSD') {
-          // For CME EURUSD futures, use futures-specific calculation
-          const contractMultiplier = getContractMultiplier(product_name);
-          monthPosition.OpenMTM = Math.round((settlePrice - weightedAvgPrice) * lots * contractMultiplier);
-        }
-      });
-    });
-  });
+      }
+    }
+  }
 
   // Convert Sets to Arrays before returning
   Object.values(portfolioData).forEach(subportfolio => {
