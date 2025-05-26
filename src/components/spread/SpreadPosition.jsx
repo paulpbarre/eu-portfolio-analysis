@@ -12,7 +12,7 @@ import { PrintStyles } from './common/PrintStyles';
 /**
  * SpreadPosition component integrating the portfolio-analysis functionality
  */
-const SpreadPosition = ({ onDataLoaded }) => {
+const SpreadPosition = ({ onDataLoaded, onFileSelected }) => {
   const [portfolioData, setPortfolioData] = useState(null);
   const [error, setError] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -28,12 +28,33 @@ const SpreadPosition = ({ onDataLoaded }) => {
       try {
         setIsLoading(true);
         
-        // Check for available CSV files in the data/daily directory
-        const files = [
-          { date: new Date(2025, 0, 31), file: 'positions_2025-01-31.csv' },
-          { date: new Date(2025, 4, 2), file: 'Position_and_PnL_Report_V0.32_BOD_02 May 2025 (1).csv' },
-          { date: new Date(2025, 4, 5), file: 'Position_and_PnL_Report_V0.32_BOD_05 May 2025.csv' }
-        ];
+        // Fetch the positions manifest
+        const manifestResponse = await fetch('/data/daily/positions-manifest.json');
+        
+        if (!manifestResponse.ok) {
+          // Fallback to default files if manifest doesn't exist
+          console.warn('Positions manifest not found, using default files');
+          const files = [
+            { date: new Date(2025, 4, 5), file: 'Position_and_PnL_Report_V0.32_BOD_05 May 2025.csv' },
+            { date: new Date(2025, 4, 2), file: 'Position_and_PnL_Report_V0.32_BOD_02 May 2025 (1).csv' }
+          ];
+          
+          setAvailableDates(files);
+          if (files.length > 0) {
+            setSelectedDate(files[0]);
+            await loadPositionDataForDate(files[0]);
+          }
+          return;
+        }
+        
+        const manifest = await manifestResponse.json();
+        
+        // Convert manifest entries to the expected format
+        const files = manifest.positions.map(entry => ({
+          date: new Date(entry.date),
+          file: entry.file,
+          displayName: entry.displayName
+        }));
         
         // Sort dates in descending order (newest first)
         const dates = files.sort((a, b) => b.date - a.date);
@@ -44,6 +65,10 @@ const SpreadPosition = ({ onDataLoaded }) => {
         if (dates.length > 0) {
           setSelectedDate(dates[0]);
           await loadPositionDataForDate(dates[0]);
+          // Notify parent component of selected file
+          if (onFileSelected && dates[0].file) {
+            onFileSelected(dates[0].file);
+          }
         } else {
           setError('No position data available');
           setIsLoading(false);
@@ -381,6 +406,10 @@ const SpreadPosition = ({ onDataLoaded }) => {
                   setSelectedDate(selected);
                   loadPositionDataForDate(selected);
                   setShowComparison(false); // Reset comparison when date changes
+                  // Notify parent component of selected file
+                  if (onFileSelected && selected.file) {
+                    onFileSelected(selected.file);
+                  }
                 }}
                 className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
               >

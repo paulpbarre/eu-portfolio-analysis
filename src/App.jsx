@@ -16,6 +16,7 @@ function App() {
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState('');
   const [greekProfile, setGreekProfile] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
   
   // When positions change, update products list and selected product
   useEffect(() => {
@@ -179,7 +180,10 @@ function App() {
           
           {/* Enhanced Dashboard (Better organization) */}
           {activeTab === 'dashboard' && (
-            <EnhancedDashboard onDataLoaded={handleDataLoaded} />
+            <EnhancedDashboard 
+              onDataLoaded={handleDataLoaded} 
+              selectedFile={selectedFile}
+            />
           )}
           
           {/* Risk Analysis */}
@@ -235,7 +239,10 @@ function App() {
           
           {/* Spread Position */}
           {activeTab === 'spread' && (
-            <SpreadPosition onDataLoaded={handleDataLoaded} />
+            <SpreadPosition 
+              onDataLoaded={handleDataLoaded}
+              onFileSelected={setSelectedFile}
+            />
           )}
           
           {/* Empty state message when no positions are loaded */}

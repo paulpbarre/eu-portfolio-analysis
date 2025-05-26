@@ -7,7 +7,7 @@ import Papa from 'papaparse';
 /**
  * Enhanced Dashboard component with better organization and more detailed analysis
  */
-const EnhancedDashboard = ({ onDataLoaded }) => {
+const EnhancedDashboard = ({ onDataLoaded, selectedFile }) => {
   // State for data and selections
   const [positions, setPositions] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -16,12 +16,13 @@ const EnhancedDashboard = ({ onDataLoaded }) => {
   const [marketData, setMarketData] = useState(null);
   const [availableMonths, setAvailableMonths] = useState([]);
   
-  // Load data on component mount
+  // Load data on component mount or when selected file changes
   useEffect(() => {
     const loadData = async () => {
       try {
-        // Load position data using fetch
-        const response = await fetch('/data/daily/Position_and_PnL_Report.csv');
+        // Use the selected file or fall back to default
+        const fileToLoad = selectedFile || 'Position_and_PnL_Report.csv';
+        const response = await fetch(`/data/daily/${fileToLoad}`);
         const posResponse = await response.text();
         const posResult = Papa.parse(posResponse, {
           header: true,
@@ -103,7 +104,7 @@ const EnhancedDashboard = ({ onDataLoaded }) => {
     };
     
     loadData();
-  }, []);
+  }, [selectedFile]);
   
   // Calculate implied volatility using Black-Scholes formula
   const calculateImpliedVol = (premium, spot, strike, timeToExpiry, isCall, interestRate = 0.05) => {
