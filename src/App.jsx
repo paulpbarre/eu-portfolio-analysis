@@ -11,7 +11,7 @@ import CrossProductCorrelation from './components/CrossProductCorrelation';
 import SpreadPosition from './components/spread/SpreadPosition';
 
 function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState('spread');
   const [positions, setPositions] = useState([]);
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState('');
@@ -37,9 +37,9 @@ function App() {
   
   // Redirect to visible tabs if an invisible tab is accessed
   useEffect(() => {
-    const allowedTabs = ['dashboard', 'spread'];
+    const allowedTabs = ['spread', 'dashboard'];
     if (!allowedTabs.includes(activeTab)) {
-      setActiveTab('dashboard');
+      setActiveTab('spread');
     }
   }, [activeTab]);
   
@@ -148,16 +148,6 @@ function App() {
               </div>
               <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
                 <button 
-                  onClick={() => setActiveTab('dashboard')}
-                  className={`${
-                    activeTab === 'dashboard' ? 
-                    'border-blue-500 text-gray-900' : 
-                    'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                  } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
-                >
-                  Option Position
-                </button>
-                <button 
                   onClick={() => setActiveTab('spread')}
                   className={`${
                     activeTab === 'spread' ? 
@@ -166,6 +156,16 @@ function App() {
                   } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
                 >
                   Spread Position
+                </button>
+                <button 
+                  onClick={() => setActiveTab('dashboard')}
+                  className={`${
+                    activeTab === 'dashboard' ? 
+                    'border-blue-500 text-gray-900' : 
+                    'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
+                  } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
+                >
+                  Option Position
                 </button>
               </div>
             </div>

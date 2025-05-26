@@ -23,8 +23,7 @@ const SpreadPosition = ({ onDataLoaded, onFileSelected }) => {
   const [showComparison, setShowComparison] = useState(false);
   
   // Fetch available dates from the server
-  useEffect(() => {
-    const fetchAvailableDates = async () => {
+  const fetchAvailableDates = async () => {
       try {
         setIsLoading(true);
         
@@ -79,8 +78,15 @@ const SpreadPosition = ({ onDataLoaded, onFileSelected }) => {
         setIsLoading(false);
       }
     };
-    
+
+  // Fetch available dates on mount and periodically refresh
+  useEffect(() => {
     fetchAvailableDates();
+    
+    // Refresh every 30 seconds to catch new files
+    const intervalId = setInterval(fetchAvailableDates, 30000);
+    
+    return () => clearInterval(intervalId);
   }, []);
   
   // Load position data for a specific date
@@ -428,26 +434,31 @@ const SpreadPosition = ({ onDataLoaded, onFileSelected }) => {
                 </label>
                 <select
                   id="compareSelector"
-                  value={showComparison ? 'compare' : 'none'}
+                  value={showComparison && previousDateData ? 'selected' : 'none'}
                   onChange={(e) => {
                     if (e.target.value === 'none') {
                       setShowComparison(false);
                       setPreviousDateData(null);
                     } else {
-                      // Find the previous date (one before the selected date)
-                      const currentIndex = availableDates.findIndex(
-                        d => d.date.toISOString() === selectedDate.date.toISOString()
+                      // Get the selected date for comparison
+                      const compareDate = availableDates.find(
+                        d => d.date.toISOString() === e.target.value
                       );
-                      if (currentIndex < availableDates.length - 1) {
-                        const prevDateInfo = availableDates[currentIndex + 1];
-                        loadComparisonData(prevDateInfo);
+                      if (compareDate) {
+                        loadComparisonData(compareDate);
                       }
                     }
                   }}
                   className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
                 >
                   <option value="none">No Comparison</option>
-                  <option value="compare">Previous Date</option>
+                  {availableDates
+                    .filter(dateInfo => dateInfo.date.toISOString() !== selectedDate.date.toISOString())
+                    .map((dateInfo) => (
+                      <option key={dateInfo.date.toISOString()} value={dateInfo.date.toISOString()}>
+                        {formatDateDisplay(dateInfo)}
+                      </option>
+                    ))}
                 </select>
               </div>
             )}
