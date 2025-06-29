@@ -7,7 +7,7 @@ import Papa from 'papaparse';
 /**
  * Enhanced Dashboard component with better organization and more detailed analysis
  */
-const EnhancedDashboard = ({ onDataLoaded, selectedFile }) => {
+const EnhancedDashboard = ({ onDataLoaded, selectedFile, manifestUpdateTrigger }) => {
   // State for data and selections
   const [positions, setPositions] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -16,7 +16,7 @@ const EnhancedDashboard = ({ onDataLoaded, selectedFile }) => {
   const [marketData, setMarketData] = useState(null);
   const [availableMonths, setAvailableMonths] = useState([]);
   
-  // Load data on component mount or when selected file changes
+  // Load data on component mount, when selected file changes, or when manifest is refreshed
   useEffect(() => {
     const loadData = async () => {
       try {
@@ -104,7 +104,7 @@ const EnhancedDashboard = ({ onDataLoaded, selectedFile }) => {
     };
     
     loadData();
-  }, [selectedFile]);
+  }, [selectedFile, manifestUpdateTrigger]);
   
   // Calculate implied volatility using Black-Scholes formula
   const calculateImpliedVol = (premium, spot, strike, timeToExpiry, isCall, interestRate = 0.05) => {

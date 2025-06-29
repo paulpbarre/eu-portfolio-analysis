@@ -17,6 +17,8 @@ function App() {
   const [selectedProduct, setSelectedProduct] = useState('');
   const [greekProfile, setGreekProfile] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [manifestUpdateTrigger, setManifestUpdateTrigger] = useState(0);
   
   // When positions change, update products list and selected product
   useEffect(() => {
@@ -96,6 +98,107 @@ function App() {
   };
   
   // Helper function to generate sample positions if data is missing
+  // Function to refresh manifest by calling the API
+  const refreshManifest = async () => {
+    try {
+      setIsRefreshing(true);
+      
+      // Show loading message
+      const loadingMessage = document.createElement('div');
+      loadingMessage.className = 'fixed bottom-4 right-4 bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4 rounded shadow-lg z-50';
+      loadingMessage.innerHTML = `
+        <div class="flex items-center">
+          <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-3"></div>
+          <div>
+            <p class="font-bold">Updating file list...</p>
+            <p class="text-sm">Scanning directory for changes</p>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(loadingMessage);
+      
+      // Call the API to update manifest
+      const response = await fetch('/api/update-manifest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const result = await response.json();
+      
+      // Remove loading message
+      if (document.body.contains(loadingMessage)) {
+        document.body.removeChild(loadingMessage);
+      }
+      
+      if (result.success) {
+        // Trigger re-fetch in child components
+        setManifestUpdateTrigger(prev => prev + 1);
+        
+        // Show success message
+        const successMessage = document.createElement('div');
+        successMessage.className = 'fixed bottom-4 right-4 bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded shadow-lg z-50';
+        successMessage.innerHTML = `
+          <div class="flex items-center">
+            <div class="py-1 mr-2">✓</div>
+            <div>
+              <p class="font-bold">File list updated successfully</p>
+              <p class="text-sm">Found changes in the directory</p>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(successMessage);
+        
+        setTimeout(() => {
+          if (document.body.contains(successMessage)) {
+            document.body.removeChild(successMessage);
+          }
+        }, 3000);
+      } else {
+        throw new Error(result.error || 'Failed to update manifest');
+      }
+      
+    } catch (error) {
+      console.error('Error refreshing manifest:', error);
+      
+      // Remove any existing messages
+      document.querySelectorAll('.fixed.bottom-4.right-4').forEach(el => {
+        if (document.body.contains(el)) {
+          document.body.removeChild(el);
+        }
+      });
+      
+      // Show error with fallback instructions
+      const errorMessage = document.createElement('div');
+      errorMessage.className = 'fixed bottom-4 right-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 p-4 rounded shadow-lg z-50 max-w-sm';
+      errorMessage.innerHTML = `
+        <div class="space-y-2">
+          <div class="flex items-center">
+            <div class="py-1 mr-2">⚠️</div>
+            <p class="font-bold">Auto-update failed</p>
+          </div>
+          <p class="text-sm">Please run manually:</p>
+          <div class="bg-gray-800 text-green-400 p-2 rounded text-xs font-mono">
+            node scripts/auto-update-positions.cjs
+          </div>
+          <button onclick="this.closest('div').remove()" class="text-yellow-600 hover:text-yellow-800 text-sm underline">
+            Close
+          </button>
+        </div>
+      `;
+      document.body.appendChild(errorMessage);
+      
+      setTimeout(() => {
+        if (document.body.contains(errorMessage)) {
+          document.body.removeChild(errorMessage);
+        }
+      }, 8000);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+  
   const generateSamplePositions = () => {
     return [
       {
@@ -169,6 +272,31 @@ function App() {
                 </button>
               </div>
             </div>
+            {/* Refresh Files button in the top ribbon */}
+            <div className="flex items-center">
+              <button
+                onClick={refreshManifest}
+                disabled={isRefreshing}
+                className="bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white px-4 py-2 rounded flex items-center text-sm font-medium transition-colors"
+              >
+                {isRefreshing ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4 mr-2" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Refreshing...
+                  </>
+                ) : (
+                  <>
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clipRule="evenodd" />
+                    </svg>
+                    Refresh Files
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </nav>
@@ -183,6 +311,7 @@ function App() {
             <EnhancedDashboard 
               onDataLoaded={handleDataLoaded} 
               selectedFile={selectedFile}
+              manifestUpdateTrigger={manifestUpdateTrigger}
             />
           )}
           
@@ -242,6 +371,7 @@ function App() {
             <SpreadPosition 
               onDataLoaded={handleDataLoaded}
               onFileSelected={setSelectedFile}
+              manifestUpdateTrigger={manifestUpdateTrigger}
             />
           )}
           

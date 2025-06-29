@@ -12,7 +12,7 @@ import { PrintStyles } from './common/PrintStyles';
 /**
  * SpreadPosition component integrating the portfolio-analysis functionality
  */
-const SpreadPosition = ({ onDataLoaded, onFileSelected }) => {
+const SpreadPosition = ({ onDataLoaded, onFileSelected, manifestUpdateTrigger }) => {
   const [portfolioData, setPortfolioData] = useState(null);
   const [error, setError] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -22,13 +22,15 @@ const SpreadPosition = ({ onDataLoaded, onFileSelected }) => {
   const [previousDateData, setPreviousDateData] = useState(null);
   const [showComparison, setShowComparison] = useState(false);
   
+  // Removed local refresh function - now handled by parent App component
+  
   // Fetch available dates from the server
   const fetchAvailableDates = async () => {
       try {
         setIsLoading(true);
         
-        // Fetch the positions manifest
-        const manifestResponse = await fetch('/data/daily/positions-manifest.json');
+        // Fetch the positions manifest with cache busting
+        const manifestResponse = await fetch(`/data/daily/positions-manifest.json?t=${Date.now()}`);
         
         if (!manifestResponse.ok) {
           // Fallback to default files if manifest doesn't exist
@@ -79,15 +81,10 @@ const SpreadPosition = ({ onDataLoaded, onFileSelected }) => {
       }
     };
 
-  // Fetch available dates on mount and periodically refresh
+  // Fetch available dates on mount and when manifestUpdateTrigger changes
   useEffect(() => {
     fetchAvailableDates();
-    
-    // Refresh every 30 seconds to catch new files
-    const intervalId = setInterval(fetchAvailableDates, 30000);
-    
-    return () => clearInterval(intervalId);
-  }, []);
+  }, [manifestUpdateTrigger]);
   
   // Load position data for a specific date
   const loadPositionDataForDate = async (dateInfo) => {
@@ -264,24 +261,7 @@ const SpreadPosition = ({ onDataLoaded, onFileSelected }) => {
     }
   };
 
-  // Handle file upload from the UI
-  const handleFileUpload = (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    setError(null);
-    setIsLoading(true);
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      processCSVData(e.target.result);
-    };
-    reader.onerror = () => {
-      setError('Error reading file');
-      setIsLoading(false);
-    };
-    reader.readAsText(file);
-  };
+  // Removed file upload functionality
 
   const exportToPDF = async () => {
     try {
@@ -475,16 +455,6 @@ const SpreadPosition = ({ onDataLoaded, onFileSelected }) => {
               {isExporting ? 'Exporting...' : 'Export PDF'}
             </button>
           )}
-          
-          <label className="cursor-pointer bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded flex items-center">
-            {hasPortfolioData ? 'Upload New File' : 'Upload Positions CSV'}
-            <input
-              type="file"
-              accept=".csv"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
-          </label>
         </div>
       </div>
     );
@@ -496,20 +466,8 @@ const SpreadPosition = ({ onDataLoaded, onFileSelected }) => {
 
       {!hasPortfolioData && !error && !isLoading && (
         <div className="text-center py-20 bg-white rounded-lg shadow">
-          <h2 className="text-xl font-semibold text-gray-700 mb-4">No Portfolio Data Loaded</h2>
-          <p className="text-gray-600 mb-6">Upload a CSV file to analyze spread positions.</p>
-          <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-md shadow-sm text-lg inline-flex items-center">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clipRule="evenodd" />
-            </svg>
-            Upload Positions File
-            <input
-              type="file"
-              accept=".csv"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
-          </label>
+          <h2 className="text-xl font-semibold text-gray-700 mb-4">No Portfolio Data Available</h2>
+          <p className="text-gray-600 mb-6">Add CSV files to the public/data/daily folder and click the "Refresh Files" button in the top navigation bar.</p>
         </div>
       )}
 

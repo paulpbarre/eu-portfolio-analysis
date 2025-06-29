@@ -1,18 +1,28 @@
 {
   "positions": [
     {
+      "date": "2025-06-26",
+      "file": "Position_and_PnL_Report_V0.32_BOD_27 Jun 2025.csv",
+      "displayName": "June 27, 2025"
+    },
+    {
+      "date": "2025-06-25",
+      "file": "Position_and_PnL_Report_V0.32_BOD_26 Jun 2025.csv",
+      "displayName": "June 26, 2025"
+    },
+    {
       "date": "2025-05-22",
       "file": "Position_and_PnL_Report_V0.32_BOD_23 May 2025.csv",
       "displayName": "May 23, 2025"
     },
     {
-      "date": "2025-05-05",
+      "date": "2025-05-04",
       "file": "Position_and_PnL_Report_V0.32_BOD_05 May 2025.csv",
       "displayName": "May 5, 2025"
     },
     {
-      "date": "2025-05-02",
-      "file": "Position_and_PnL_Report_V0.32_BOD_02 May 2025 (1).csv",
+      "date": "2025-05-01",
+      "file": "Position_and_PnL_Report_V0.32_BOD_02 May 2025.csv",
       "displayName": "May 2, 2025"
     }
   ]
