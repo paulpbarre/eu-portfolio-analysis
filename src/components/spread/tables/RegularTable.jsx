@@ -217,7 +217,7 @@ export const RegularTable = ({
             })}
             
             {/* Totals row */}
-            <tr className="bg-gray-600 text-white font-medium border-t border-gray-300">
+            <tr className="bg-black text-white font-medium border-t border-gray-300">
               <td className="px-3 py-2 text-sm font-bold">Total</td>
               {activeProducts.map(product => {
                 // Calculate total lots with special handling for FX products
@@ -281,27 +281,29 @@ export const RegularTable = ({
                 const lotsDifference = totalLots - comparisonTotalLots;
                 const mtmDifference = totalMTM - comparisonTotalMTM;
                 
-                // Cell background based on total lots
-                const cellBg = totalLots > 0 ? 'bg-blue-500' : 
-                               totalLots < 0 ? 'bg-orange-500' : '';
+                // Text color based on total lots
+                const textColor = totalLots > 0 ? 'text-blue-400' : 
+                                 totalLots < 0 ? 'text-orange-400' : 'text-white';
 
                 return (
-                  <td key={product} className={`px-3 py-2 text-right align-middle ${cellBg}`}>
-                    <div className="font-bold tabular-nums text-white flex items-center justify-end">
+                  <td key={product} className="px-3 py-2 text-right align-middle">
+                    <div className={`font-bold tabular-nums flex items-center justify-end ${textColor}`}>
                       {isComparing && lotsDifference !== 0 && (
                         <span className="mr-1">{lotsDifference > 0 ? '▲' : '▼'}</span>
                       )}
                       {displayTotal}
                     </div>
                     {totalMTM !== 0 && (
-                      <div className={`text-xs font-medium ${totalMTM >= 0 ? 'text-green-300' : 'text-red-300'} tabular-nums mt-1 flex items-center justify-end`}>
-                        {isComparing && mtmDifference !== 0 && (
-                          <span className="mr-1">{mtmDifference > 0 ? '▲' : '▼'}</span>
-                        )}
-                        {['NZ-MILK', 'NZDUSD'].includes(product) ? 'NZD ' :
-                        ['EU-SMP-MA', 'EU-BUTTER-MA', 'EURUSD', 'CME EURUSD'].includes(product) ? '€' : 
-                        '$'}
-                        {Math.abs(Math.round(totalMTM)).toLocaleString()}
+                      <div className="text-xs font-medium tabular-nums mt-1 flex items-center justify-end">
+                        <span className={`px-1 py-0.5 rounded font-bold ${totalMTM >= 0 ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+                          {isComparing && mtmDifference !== 0 && (
+                            <span className="mr-1">{mtmDifference > 0 ? '▲' : '▼'}</span>
+                          )}
+                          {['NZ-MILK', 'NZDUSD'].includes(product) ? 'NZD ' :
+                          ['EU-SMP-MA', 'EU-BUTTER-MA', 'EURUSD', 'CME EURUSD'].includes(product) ? '€' : 
+                          '$'}
+                          {Math.abs(Math.round(totalMTM)).toLocaleString()}
+                        </span>
                       </div>
                     )}
                   </td>

@@ -156,11 +156,7 @@ export const processPositionData = async (csvData) => {
     if (!isFxProduct && !contract_month) return;
     if (isFxProduct && !maturity_date && !contract_month) return;
     
-    // For FX products, skip expired positions
-    if (isFxProduct && maturity_date && isDateExpired(maturity_date)) {
-      console.log(`Skipping expired FX position: ${product_name} maturity ${maturity_date}`);
-      return;
-    }
+    // Note: We don't skip expired FX positions as they still contribute to MTM
     
     // Use maturity_date for FX products if available
     const monthKey = isFxProduct && maturity_date
@@ -342,11 +338,8 @@ export const processPositionData = async (csvData) => {
 
     if (!product_name || !subportfolio) return;
     
-    // For FX products, skip expired positions
+    // Note: We don't skip expired FX positions as they still contribute to MTM
     const isFxProduct = product_name === 'NZDUSD' || product_name === 'EURUSD' || product_name === 'CME EURUSD';
-    if (isFxProduct && maturity_date && isDateExpired(maturity_date)) {
-      return;
-    }
 
     if (!portfolioData[subportfolio]) {
       portfolioData[subportfolio] = {
@@ -378,7 +371,8 @@ export const processPositionData = async (csvData) => {
         theta: 0,
         settlePrice: parseFloat(settle_price) || null,
         WAPrice: null,    
-        OpenMTM: null      
+        OpenMTM: null,
+        maturityDate: maturity_date // Store maturity date for forward rate lookup
       };
     }    
 
@@ -416,11 +410,18 @@ export const processPositionData = async (csvData) => {
     currentPosition.pnl += parseFloat(mtm) || 0;
     currentPosition.settlePrice = parseFloat(settle_price) || currentPosition.settlePrice;
 
-    portfolioData[subportfolio].mtm += parseFloat(mtm) || 0;
+    const mtmValue = parseFloat(mtm) || 0;
+    portfolioData[subportfolio].mtm += mtmValue;
+    
+    // Debug logging for SMPEXCHANGE
+    if (subportfolio === 'SMPEXCHANGE') {
+      console.log(`SMPEXCHANGE position: ${product_name}, month: ${monthKey}, MTM: ${mtmValue}, Running total: ${portfolioData[subportfolio].mtm}`);
+    }
+    
     if (!portfolioData[subportfolio].productMtm[product_name]) {
       portfolioData[subportfolio].productMtm[product_name] = 0;
     }
-    portfolioData[subportfolio].productMtm[product_name] += parseFloat(mtm) || 0;
+    portfolioData[subportfolio].productMtm[product_name] += mtmValue;
   });
 
   // Final pass: Calculate weighted averages and open MTM
@@ -459,21 +460,43 @@ export const processPositionData = async (csvData) => {
           
           if (isFxProduct || isNonUsdProduct) {
             // Extract maturity date from monthKey if it's a maturity month
-            let maturityDate = null;
+            let maturityDateForRate = null;
             if (monthKey.startsWith('MAT.')) {
-              maturityDate = monthKey.substring(4); // Remove 'MAT.' prefix
+              maturityDateForRate = monthKey.substring(4); // Remove 'MAT.' prefix
             } else if (isNonUsdProduct) {
-              // For commodity products, use the contract month as maturity
-              maturityDate = monthKey;
+              // For commodity products, use the stored maturity_date from the position
+              maturityDateForRate = monthPosition.maturityDate;
             }
             
             // Get forward rate for the maturity
-            const forwardRate = await getForwardRate(product_name, maturityDate);
+            const forwardRate = await getForwardRate(product_name, maturityDateForRate);
+            
+            // Debug logging for currency conversion
+            if (subportfolioName === 'SMPEXCHANGE' && isNonUsdProduct) {
+              console.log(`Currency conversion for ${product_name} in ${monthKey}:`);
+              console.log(`  - maturityDateForRate: ${maturityDateForRate}`);
+              console.log(`  - forwardRate: ${forwardRate}`);
+              console.log(`  - originalMTM: ${openMTM}`);
+              console.log(`  - weightedAvgPrice: ${weightedAvgPrice}`);
+              console.log(`  - settlePrice: ${settlePrice}`);
+              console.log(`  - lots: ${lots}`);
+            }
             
             // For direct FX products (EURUSD, NZDUSD), MTM is already in USD
             // For commodity products in foreign currency, convert to USD
             if (isNonUsdProduct) {
+              const originalMTM = openMTM;
               openMTM = openMTM * forwardRate;
+              
+              // More debug logging
+              if (subportfolioName === 'SMPEXCHANGE') {
+                console.log(`After conversion: ${product_name} originalMTM=${originalMTM} * forwardRate=${forwardRate} = ${openMTM}`);
+                
+                // Check for invalid results
+                if (isNaN(openMTM) || !isFinite(openMTM)) {
+                  console.error(`INVALID MTM CALCULATION: ${originalMTM} * ${forwardRate} = ${openMTM}`);
+                }
+              }
             }
             
             // Store the forward rate used for reference
@@ -481,6 +504,11 @@ export const processPositionData = async (csvData) => {
           }
           
           monthPosition.OpenMTM = Math.round(openMTM);
+          
+          // Final debug logging for SMPEXCHANGE
+          if (subportfolioName === 'SMPEXCHANGE' && isNonUsdProduct) {
+            console.log(`Final OpenMTM set: ${product_name} = ${monthPosition.OpenMTM}`);
+          }
         }
       }
     }

@@ -159,7 +159,7 @@ export const ReportSummary = ({ portfolioData, comparisonData = null, isComparin
                 <div key={type} className="bg-white rounded border border-gray-200 p-2">
                   <div className="text-xs font-medium text-gray-700">{type}</div>
                   <div className={`text-lg font-semibold ${pnl >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                    {pnl >= 0 ? '+' : ''}${Math.abs(Math.round(pnl)).toLocaleString()}
+                    {pnl >= 0 ? '+' : '-'}${Math.abs(Math.round(pnl)).toLocaleString()}
                   </div>
                   {isComparing && difference !== 0 && (
                     <div className={`text-xs font-medium ${difference >= 0 ? 'text-green-600' : 'text-red-600'} flex items-center justify-center mt-1`}>

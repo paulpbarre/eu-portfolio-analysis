@@ -121,17 +121,17 @@ export const TotalPosition = ({ portfolioData }) => {
             ))}
 
             {/* Total row */}
-            <tr className="bg-gray-700 text-white font-medium border-t border-gray-300">
+            <tr className="bg-black text-white font-medium border-t border-gray-300">
               <td className="px-3 py-2 text-sm font-bold">Total</td>
               {allProducts.map(product => {
                 const totalDelta = productTotals[product] || 0;
                 
-                // Cell background based on total delta
-                const cellBg = totalDelta > 0 ? 'bg-blue-600' : 
-                               totalDelta < 0 ? 'bg-orange-600' : '';
+                // Text color based on total delta
+                const textColor = totalDelta > 0 ? 'text-blue-400' : 
+                                 totalDelta < 0 ? 'text-orange-400' : 'text-white';
                 
                 return (
-                  <td key={product} className={`px-3 py-2 text-right font-bold tabular-nums ${cellBg}`}>
+                  <td key={product} className={`px-3 py-2 text-right font-bold tabular-nums ${textColor}`}>
                     {totalDelta !== 0 ? Math.round(totalDelta).toLocaleString() : '0'}
                   </td>
                 );

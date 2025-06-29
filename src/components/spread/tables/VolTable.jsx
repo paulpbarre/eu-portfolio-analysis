@@ -37,10 +37,10 @@ export const VolTable = ({ name, product, data }) => {
     });
   }, [activeMonths]);
 
-  // Calculate totals
+  // Calculate totals - only for visible/active months
   const totals = useMemo(() => {
-    return Object.values(data.positions).reduce((acc, monthPositions) => {
-      const position = monthPositions[product];
+    return sortedMonths.reduce((acc, month) => {
+      const position = data.positions[month][product];
       if (!position) return acc;
       
       acc.delta += parseFloat(position.Delta_inlots) || 0;
@@ -51,7 +51,7 @@ export const VolTable = ({ name, product, data }) => {
       
       return acc;
     }, { delta: 0, gamma: 0, vega: 0, theta: 0, mtm: 0 });
-  }, [data.positions, product]);
+  }, [sortedMonths, data.positions, product]);
 
   // Check if there are any active months for this product
   if (sortedMonths.length === 0) {
@@ -132,10 +132,12 @@ export const VolTable = ({ name, product, data }) => {
                 </tr>
               );
             })}
-            <tr className="bg-gray-700 text-white font-semibold border-t border-gray-300">
+            <tr className="bg-black text-white font-semibold border-t border-gray-300">
               <td className="px-3 py-2 text-sm font-bold align-middle">Total</td>
-              <td className={`px-3 py-2 text-right tabular-nums align-middle ${totals.delta > 0 ? 'bg-blue-600' : totals.delta < 0 ? 'bg-orange-600' : ''}`}>
-                {totals.delta !== 0 ? totals.delta.toFixed(2) : '0.00'}
+              <td className="px-3 py-2 text-right tabular-nums align-middle">
+                <span className={`${totals.delta > 0 ? 'text-blue-400' : totals.delta < 0 ? 'text-orange-400' : 'text-white'}`}>
+                  {totals.delta !== 0 ? totals.delta.toFixed(2) : '0.00'}
+                </span>
               </td>
               <td className="px-3 py-2 text-right tabular-nums align-middle">
                 {totals.gamma !== 0 ? totals.gamma.toFixed(4) : '0.0000'}
@@ -147,14 +149,9 @@ export const VolTable = ({ name, product, data }) => {
                 {totals.theta !== 0 ? totals.theta.toFixed(2) : '0.00'}
               </td>
               <td className="px-3 py-2 text-right tabular-nums align-middle">
-                {totals.mtm >= 0 ? 
-                  <span className="bg-green-600 px-2 py-1 rounded text-white font-bold">
-                    ${Math.abs(Math.round(totals.mtm)).toLocaleString()}
-                  </span> : 
-                  <span className="bg-red-600 px-2 py-1 rounded text-white font-bold">
-                    -${Math.abs(Math.round(totals.mtm)).toLocaleString()}
-                  </span>
-                }
+                <span className={`px-2 py-1 rounded font-bold ${totals.mtm >= 0 ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+                  {totals.mtm >= 0 ? '' : '-'}${Math.abs(Math.round(totals.mtm)).toLocaleString()}
+                </span>
               </td>
             </tr>
           </tbody>
