@@ -90,7 +90,8 @@ export const RegularTable = ({
           if (position.lots && !isNaN(position.lots)) {
             const price = position.WAPrice || position.settlePrice;
             if (price && !isNaN(price)) {
-              notionals['EU-SMP-MA'] += price * Math.abs(position.lots) * 5;
+              // Use signed lots to allow netting of long and short positions
+              notionals['EU-SMP-MA'] += price * position.lots * 5;
             }
           }
         }
@@ -319,12 +320,12 @@ export const RegularTable = ({
             <>
               {name === 'SGXPRODUCT' && notionalValues['NZ-MILK'] !== 0 && (
                 <div className="text-gray-600">
-                  MKP notional: NZD {Math.abs(notionalValues['NZ-MILK']).toLocaleString()}
+                  MKP notional: NZD {notionalValues['NZ-MILK'].toLocaleString()}
                 </div>
               )}
               {name.includes('SMPEXCHANGE') && notionalValues['EU-SMP-MA'] !== 0 && (
                 <div className="text-gray-600">
-                  EEX SMP notional: € {Math.abs(notionalValues['EU-SMP-MA']).toLocaleString()}
+                  EEX SMP notional: € {notionalValues['EU-SMP-MA'].toLocaleString()}
                 </div>
               )}
             </>

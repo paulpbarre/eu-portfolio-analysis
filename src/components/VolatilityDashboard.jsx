@@ -30,9 +30,10 @@ const VolatilityDashboard = ({ onDataLoaded }) => {
         console.log('Unique products:', [...new Set(posResult.data.map(row => row.product_name))]);
         console.log('Sample row:', posResult.data[0]);
         
-        // Filter VOL positions - updated to match the actual data format
+        // Filter VOL positions from PROPUK1 portfolio only
         const volPositions = posResult.data.filter(row => 
           row.portfolio && row.subportfolio && 
+          row.portfolio === 'PROPUK1' &&  // Only PROPUK1 portfolio
           (row.subportfolio.toUpperCase().includes('VOL') || 
            // Include all positions if we don't have any VOL subportfolios
            (posResult.data.filter(r => r.subportfolio && r.subportfolio.toUpperCase().includes('VOL')).length === 0))
@@ -159,18 +160,23 @@ const processGreekProfiles = (positions) => {
         profiles[pos.product_name].optionMetrics = [];
       }
       
+      // Process monthly profiles
+      const month = pos.contract_month?.split('.')[0] || 'Unknown';
+      
+      // active_lots already includes the sign (negative for sold positions)
+      const signedLots = pos.active_lots || 0;
+      
       if (strike && impliedVol) {
         profiles[pos.product_name].optionMetrics.push({
           strike,
           impliedVol,
           daysToExpiry,
           type: pos.derivative_type,
-          lots: pos.active_lots
+          lots: signedLots,
+          month: month
         });
       }
       
-      // Process monthly profiles
-      const month = pos.contract_month?.split('.')[0] || 'Unknown';
       if (!profiles[pos.product_name].monthlyProfile[month]) {
         profiles[pos.product_name].monthlyProfile[month] = {
           delta: 0,
@@ -306,18 +312,38 @@ const processGreekProfiles = (positions) => {
                 <div className="grid grid-cols-2 gap-4">
                   {/* Strike Distribution */}
                   <div>
-                    <h3 className="text-lg font-semibold mb-4">Strike Distribution</h3>
+                    <h3 className="text-lg font-semibold mb-4">Strike Distribution - All Months</h3>
                     <div className="h-64">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart 
-                          data={greekProfile[selectedProduct]?.optionMetrics?.map(m => ({
-                            strike: m.strike,
-                            lots: m.lots,
-                            call: m.type === 'VANILLA_CALL' ? m.lots : 0,
-                            put: m.type === 'VANILLA_PUT' ? m.lots : 0,
-                            type: m.type,
-                            daysToExpiry: m.daysToExpiry
-                          })) || []}
+                          data={(() => {
+                            const metrics = greekProfile[selectedProduct]?.optionMetrics || [];
+                            const strikeMap = {};
+                            
+                            // Aggregate positions by strike
+                            metrics.forEach(m => {
+                              if (!strikeMap[m.strike]) {
+                                strikeMap[m.strike] = {
+                                  strike: m.strike,
+                                  lots: 0,
+                                  call: 0,
+                                  put: 0,
+                                  positions: []
+                                };
+                              }
+                              
+                              strikeMap[m.strike].lots += m.lots;
+                              if (m.type === 'VANILLA_CALL') {
+                                strikeMap[m.strike].call += m.lots;
+                              } else if (m.type === 'VANILLA_PUT') {
+                                strikeMap[m.strike].put += m.lots;
+                              }
+                              strikeMap[m.strike].positions.push(m);
+                            });
+                            
+                            // Convert to array and sort by strike
+                            return Object.values(strikeMap).sort((a, b) => a.strike - b.strike);
+                          })() || []}
                         >
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis 
@@ -333,9 +359,40 @@ const processGreekProfiles = (positions) => {
                               name === 'call' ? 'Call Options' : 
                               name === 'put' ? 'Put Options' : 'Position Size'
                             ]}
-                            labelFormatter={(strike) => `Strike: ${strike}, Expiry: ${
-                              greekProfile[selectedProduct]?.optionMetrics?.find(m => m.strike === strike)?.daysToExpiry || ''
-                            } days`}
+                            content={({ active, payload, label }) => {
+                              if (active && payload && payload.length > 0) {
+                                const data = payload[0]?.payload;
+                                const positions = data?.positions || [];
+                                const monthBreakdown = {};
+                                
+                                positions.forEach(pos => {
+                                  const key = `${pos.month} (${pos.daysToExpiry}d)`;
+                                  if (!monthBreakdown[key]) {
+                                    monthBreakdown[key] = { call: 0, put: 0 };
+                                  }
+                                  if (pos.type === 'VANILLA_CALL') {
+                                    monthBreakdown[key].call += pos.lots;
+                                  } else if (pos.type === 'VANILLA_PUT') {
+                                    monthBreakdown[key].put += pos.lots;
+                                  }
+                                });
+                                
+                                return (
+                                  <div className="bg-white p-3 border rounded shadow-lg">
+                                    <p className="font-semibold">Strike: {label}</p>
+                                    <p className="text-blue-600">Calls: {data?.call || 0} lots</p>
+                                    <p className="text-red-600">Puts: {data?.put || 0} lots</p>
+                                    <p className="font-semibold mt-2">By Month:</p>
+                                    {Object.entries(monthBreakdown).map(([month, lots]) => (
+                                      <p key={month} className="text-sm">
+                                        {month}: {lots.call > 0 ? `${lots.call}C` : ''} {lots.put > 0 ? `${lots.put}P` : ''}
+                                      </p>
+                                    ))}
+                                  </div>
+                                );
+                              }
+                              return null;
+                            }}
                           />
                           <Legend />
                           <Bar 

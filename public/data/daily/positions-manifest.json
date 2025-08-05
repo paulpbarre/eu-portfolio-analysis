@@ -1,6 +1,16 @@
 {
   "positions": [
     {
+      "date": "2025-07-31",
+      "file": "Position_and_PnL_Report_V0.32_BOD_01 Aug 2025.csv",
+      "displayName": "August 1, 2025"
+    },
+    {
+      "date": "2025-07-10",
+      "file": "Position_and_PnL_Report_V0.32_BOD_11 Jul 2025.csv",
+      "displayName": "July 11, 2025"
+    },
+    {
       "date": "2025-06-26",
       "file": "Position_and_PnL_Report_V0.32_BOD_27 Jun 2025.csv",
       "displayName": "June 27, 2025"
