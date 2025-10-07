@@ -61,15 +61,15 @@ function extractDateFromFilename(filename) {
       if (pattern === patterns[0] || pattern === patterns[3]) {
         // Parse "BOD_23 May 2025" or "23-May-2025" format
         const months = {
-          'January': 0, 'February': 1, 'March': 2, 'April': 3,
-          'May': 4, 'June': 5, 'July': 6, 'August': 7,
-          'September': 8, 'October': 9, 'November': 10, 'December': 11,
-          'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3,
-          'May': 4, 'Jun': 5, 'Jul': 6, 'Aug': 7,
-          'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
+          'january': 0, 'february': 1, 'march': 2, 'april': 3,
+          'may': 4, 'june': 5, 'july': 6, 'august': 7,
+          'september': 8, 'october': 9, 'november': 10, 'december': 11,
+          'jan': 0, 'feb': 1, 'mar': 2, 'apr': 3,
+          'may': 4, 'jun': 5, 'jul': 6, 'aug': 7,
+          'sep': 8, 'oct': 9, 'nov': 10, 'dec': 11
         };
         const day = parseInt(match[1]);
-        const monthName = match[2];
+        const monthName = match[2].toLowerCase(); // Conversion en minuscules
         const month = months[monthName] ?? months[monthName.substr(0, 3)];
         const year = parseInt(match[3]);
         
