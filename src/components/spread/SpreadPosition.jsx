@@ -278,9 +278,9 @@ const SpreadPosition = ({ onDataLoaded, onFileSelected, manifestUpdateTrigger })
         pdf.setFontSize(8);
         pdf.setTextColor(100, 100, 100);
         pdf.text(
-          `PROPUK1 Portfolio Analysis - Page ${pageInfo.pageNumber} of ${pageInfo.totalPages} - Generated: ${formattedDate}`,
-          pdf.internal.pageSize.getWidth() / 2, 
-          pdf.internal.pageSize.getHeight() - 0.3, 
+          `EU Portfolio Analysis - Page ${pageInfo.pageNumber} of ${pageInfo.totalPages} - Generated: ${formattedDate}`,
+          pdf.internal.pageSize.getWidth() / 2,
+          pdf.internal.pageSize.getHeight() - 0.3,
           { align: 'center' }
         );
       };
@@ -366,7 +366,7 @@ const SpreadPosition = ({ onDataLoaded, onFileSelected, manifestUpdateTrigger })
     return (
       <div className="bg-white rounded-lg shadow-sm p-4 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <h1 className="text-2xl font-bold text-gray-800">PROPUK1 Portfolio Analysis</h1>
+          <h1 className="text-2xl font-bold text-gray-800">EU Portfolio Analysis</h1>
           {hasPortfolioData && (
             <MTMDisplay 
               value={Object.values(portfolioData).reduce((total, portfolio) => 

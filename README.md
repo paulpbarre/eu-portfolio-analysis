@@ -1,10 +1,24 @@
-# Option Portfolio Analysis
+# EU Portfolio Analysis
 
-A comprehensive dashboard for analyzing options portfolios with advanced risk metrics, volatility analysis, and ML-powered forecasting.
+A comprehensive dashboard for analyzing EU-BUTTER and EU-SMP options portfolios with advanced risk metrics, volatility analysis, and ML-powered forecasting.
+
+**This application is specifically configured for EU-BUTTER and EU-SMP portfolios.**
 
 ## Features
 
-### Core Features
+### Spread Report
+- Analyzes positions from **EU-BUTTER** and **EU-SMP** portfolios
+- Supports three main subportfolio types:
+  - **DIRECTION**: Similar to Directional positions in PROPUK1
+  - **EXCHANGESPREAD**: Similar to SMPEXCHANGE3 capabilities
+  - **VOLATILITY**: Similar to EEXVOL capabilities
+- Real-time MTM calculations with forward curve support
+- Date comparison functionality
+- PDF export capability
+
+### Option Report (Dashboard)
+- **Portfolio Toggle**: Switch between EU-BUTTER and EU-SMP portfolios
+- Focus on VOLATILITY subportfolio positions
 - **Greek Analysis**: Visualize delta, gamma, vega, and theta exposures
 - **Position Analysis**: Analyze option positions by strike, expiry, and type
 - **PnL Scenario Analysis**: Simulate PnL under different price movement scenarios
@@ -42,6 +56,31 @@ A comprehensive dashboard for analyzing options portfolios with advanced risk me
    npm run build
    ```
 
+## Key Differences from PROPUK1 Analysis
+
+This application is based on the option-portfolio-analysis codebase but configured specifically for EU portfolios:
+
+1. **Portfolio Filtering**:
+   - Filters for `EU-BUTTER` and `EU-SMP` portfolios instead of `PROPUK1`
+
+2. **Subportfolio Names**:
+   - Handles EU-specific naming conventions:
+     - `DIRECTION` (equivalent to `DIRECTIONAL`)
+     - `EXCHANGESPREAD` (equivalent to `SMPEXCHANGE` type books)
+     - `VOLATILITY` (equivalent to `VOL` books)
+
+3. **Option Dashboard**:
+   - Added toggle button in the top-right to switch between EU-BUTTER and EU-SMP portfolios
+   - Each portfolio shows only its VOLATILITY subportfolio positions
+
+4. **Branding**:
+   - All titles and references updated to "EU Portfolio Analysis"
+   - PDF exports labeled as "EU Portfolio Analysis"
+
+5. **Products**:
+   - EU-BUTTER portfolio typically contains EU-BUTTER-MA positions
+   - EU-SMP portfolio typically contains EU-SMP-MA positions
+
 ## Data Format
 
 The application uses CSV files with position data stored directly in the `/data/daily/` directory. The system supports two types of files:
@@ -51,19 +90,20 @@ The application uses CSV files with position data stored directly in the `/data/
 
 The CSV files should contain the following columns:
 
-- product_name
-- transaction_date
-- portfolio
-- subportfolio
-- strike
-- derivative_type (VANILLA_CALL or VANILLA_PUT)
-- current_premium
-- maturity_date
-- underlying_price
-- Delta_inlots
-- gamma
-- vega
-- theta
+- **product_name**: Product identifier (e.g., EU-BUTTER-MA, EU-SMP-MA)
+- **transaction_date**: Date of the transaction
+- **portfolio**: Must be `EU-BUTTER` or `EU-SMP` for this application
+- **subportfolio**: DIRECTION, EXCHANGESPREAD, or VOLATILITY
+- **strike**: Strike price for options
+- **derivative_type**: VANILLA_CALL, VANILLA_PUT, or FUTURE
+- **current_premium**: Current option premium
+- **maturity_date**: Maturity date in DD/MM/YYYY format
+- **underlying_price**: Current underlying asset price
+- **Delta_inlots**: Delta in lots
+- **gamma**: Gamma Greek
+- **vega**: Vega Greek
+- **theta**: Theta Greek
+- **is_live**: Should be TRUE for active positions
 
 ### Using Historical Position Data
 

@@ -39,13 +39,19 @@ const TabsTrigger = ({ value, children, className }) => {
   );
 };
 
-const TabsContent = ({ value, children, className }) => {
+const TabsContent = ({ value, children, className, forceMount = false }) => {
   const { selectedTab } = useContext(TabsContext);
-  
-  if (selectedTab !== value) return null;
+  const isSelected = selectedTab === value;
+
+  // If not selected and not forced to mount, return null
+  if (!isSelected && !forceMount) return null;
 
   return (
-    <div className={`mt-2 ${className || ''}`}>
+    <div
+      className={`mt-2 ${className || ''}`}
+      data-state={isSelected ? 'active' : 'inactive'}
+      style={!isSelected && forceMount ? {} : {}}
+    >
       {children}
     </div>
   );

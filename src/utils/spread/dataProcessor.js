@@ -37,7 +37,8 @@ export const processPositionData = async (csvData) => {
   // Load forward curves at the start of processing
   await loadForwardCurves();
   const portfolioData = {};
-  const uk1Positions = csvData.filter(row => row.portfolio === 'PROPUK1');
+  // Filter for EU-BUTTER and EU-SMP portfolios
+  const euPositions = csvData.filter(row => row.portfolio === 'EU-BUTTER' || row.portfolio === 'EU-SMP');
   const tradingPnL = {};
 
   /**
@@ -132,38 +133,41 @@ export const processPositionData = async (csvData) => {
   const getBookType = (subportfolio) => {
     const name = subportfolio?.trim().toUpperCase();
     if (!name) return null;
-  
-    if (name === 'DIRECTIONAL') return 'DIRECTIONAL';
+
+    // Handle both PROPUK1 and EU portfolio naming conventions
+    if (name === 'DIRECTIONAL' || name === 'DIRECTION') return 'DIRECTIONAL';
     if (name.includes('PRODUCT')) return 'PRODUCT';
     if (name.includes('EXCHANGE')) return 'EXCHANGE';
     if (name.endsWith('CALENDAR')) return 'CALENDAR';
-    if (name.endsWith('VOL')) return 'VOL';
-    
+    if (name.endsWith('VOL') || name === 'VOLATILITY') return 'VOL';
+
     console.log('Unknown book type:', name);
     return null;
   };
 
   // First pass: organize trading positions
-  uk1Positions.forEach(position => {
-    const { product_name, contract_month, maturity_date, active_lots, Delta_inlots, current_premium, 
+  euPositions.forEach(position => {
+    const { portfolio, product_name, contract_month, maturity_date, active_lots, Delta_inlots, current_premium,
             subportfolio, settle_price, transaction_date, exe_type } = position;
-    
-    if (!subportfolio || !product_name) return;
-    
+
+    if (!subportfolio || !product_name || !portfolio) return;
+
     // For most products, require contract_month
     // For FX products, they may only have maturity_date
     const isFxProduct = product_name === 'NZDUSD' || product_name === 'EURUSD' || product_name === 'CME EURUSD';
     if (!isFxProduct && !contract_month) return;
     if (isFxProduct && !maturity_date && !contract_month) return;
-    
+
     // Note: We don't skip expired FX positions as they still contribute to MTM
-    
+
     // Use maturity_date for FX products if available
     const monthKey = isFxProduct && maturity_date
       ? `MAT.${maturity_date}`
       : contract_month;
-    
-    const exactBookType = subportfolio?.trim();
+
+    // Create a composite key that includes parent portfolio to separate EU-BUTTER and EU-SMP
+    const compositeKey = `${portfolio}:${subportfolio?.trim()}`;
+    const exactBookType = compositeKey;
     const bookCategory = getBookType(subportfolio);
 
     if (!exactBookType || !bookCategory) return;
@@ -320,8 +324,9 @@ export const processPositionData = async (csvData) => {
   };
 
   // Second pass: Build portfolio data and calculate metrics
-  uk1Positions.forEach(position => {
+  euPositions.forEach(position => {
     let {
+      portfolio,
       subportfolio,
       product_name,
       contract_month,
@@ -336,13 +341,18 @@ export const processPositionData = async (csvData) => {
       settle_price
     } = position;
 
-    if (!product_name || !subportfolio) return;
-    
+    if (!product_name || !subportfolio || !portfolio) return;
+
     // Note: We don't skip expired FX positions as they still contribute to MTM
     const isFxProduct = product_name === 'NZDUSD' || product_name === 'EURUSD' || product_name === 'CME EURUSD';
 
-    if (!portfolioData[subportfolio]) {
-      portfolioData[subportfolio] = {
+    // Create a composite key that includes parent portfolio to separate EU-BUTTER and EU-SMP
+    const compositeKey = `${portfolio}:${subportfolio}`;
+
+    if (!portfolioData[compositeKey]) {
+      portfolioData[compositeKey] = {
+        parentPortfolio: portfolio, // Track parent portfolio (EU-BUTTER or EU-SMP)
+        subportfolioName: subportfolio, // Track the original subportfolio name
         products: new Set(),
         positions: {},
         mtm: 0,
@@ -350,18 +360,18 @@ export const processPositionData = async (csvData) => {
       };
     }
 
-    portfolioData[subportfolio].products.add(product_name);
+    portfolioData[compositeKey].products.add(product_name);
 
     // Handle FX products with maturity_date
     const monthKey = isFxProduct && maturity_date
       ? `MAT.${maturity_date}`
       : contract_month || '';
 
-    if (!portfolioData[subportfolio].positions[monthKey]) {
-      portfolioData[subportfolio].positions[monthKey] = {};
+    if (!portfolioData[compositeKey].positions[monthKey]) {
+      portfolioData[compositeKey].positions[monthKey] = {};
     }
-    if (!portfolioData[subportfolio].positions[monthKey][product_name]) {
-      portfolioData[subportfolio].positions[monthKey][product_name] = {
+    if (!portfolioData[compositeKey].positions[monthKey][product_name]) {
+      portfolioData[compositeKey].positions[monthKey][product_name] = {
         lots: 0,
         pnl: 0,
         Delta_inlots: 0,
@@ -376,10 +386,11 @@ export const processPositionData = async (csvData) => {
       };
     }    
 
-    const currentPosition = portfolioData[subportfolio].positions[monthKey][product_name];
+    const currentPosition = portfolioData[compositeKey].positions[monthKey][product_name];
 
     // Different logic based on book type and product type
-    if (subportfolio?.endsWith('VOL')) {
+    const isVolBook = subportfolio?.endsWith('VOL') || subportfolio?.toUpperCase() === 'VOLATILITY';
+    if (isVolBook) {
       // For VOL books, we always use Delta_inlots/Greeks
       currentPosition.Delta_inlots += parseFloat(Delta_inlots) || 0;
       currentPosition.gamma += parseFloat(gamma) || 0;
@@ -411,17 +422,17 @@ export const processPositionData = async (csvData) => {
     currentPosition.settlePrice = parseFloat(settle_price) || currentPosition.settlePrice;
 
     const mtmValue = parseFloat(mtm) || 0;
-    portfolioData[subportfolio].mtm += mtmValue;
-    
-    // Debug logging for SMPEXCHANGE
-    if (subportfolio === 'SMPEXCHANGE') {
-      console.log(`SMPEXCHANGE position: ${product_name}, month: ${monthKey}, MTM: ${mtmValue}, Running total: ${portfolioData[subportfolio].mtm}`);
+    portfolioData[compositeKey].mtm += mtmValue;
+
+    // Debug logging for EXCHANGESPREAD
+    if (subportfolio === 'EXCHANGESPREAD') {
+      console.log(`${compositeKey} position: ${product_name}, month: ${monthKey}, MTM: ${mtmValue}, Running total: ${portfolioData[compositeKey].mtm}`);
     }
-    
-    if (!portfolioData[subportfolio].productMtm[product_name]) {
-      portfolioData[subportfolio].productMtm[product_name] = 0;
+
+    if (!portfolioData[compositeKey].productMtm[product_name]) {
+      portfolioData[compositeKey].productMtm[product_name] = 0;
     }
-    portfolioData[subportfolio].productMtm[product_name] += mtmValue;
+    portfolioData[compositeKey].productMtm[product_name] += mtmValue;
   });
 
   // Final pass: Calculate weighted averages and open MTM

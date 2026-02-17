@@ -1,3 +1,66 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Print styles for PDF export */
+@media print {
+  /* Hide navigation and controls */
+  nav, footer, .print\:hidden {
+    display: none !important;
+  }
+
+  /* Show print-only elements */
+  .print\:block {
+    display: block !important;
+  }
+
+  /* Page setup */
+  @page {
+    size: A4 landscape;
+    margin: 1cm;
+  }
+
+  /* Ensure all tab content is visible */
+  [data-state="inactive"] {
+    display: block !important;
+  }
+
+  /* Reset backgrounds for printing */
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Ensure cards have borders for print */
+  .bg-white {
+    background: white !important;
+    border: 1px solid #e5e7eb !important;
+  }
+
+  /* Page breaks */
+  .page-break {
+    page-break-before: always;
+  }
+
+  /* Avoid breaking inside cards */
+  .card, [class*="Card"] {
+    page-break-inside: avoid;
+  }
+
+  /* Ensure text colors print correctly */
+  .text-blue-600 { color: #2563eb !important; }
+  .text-red-600 { color: #dc2626 !important; }
+  .text-green-600 { color: #16a34a !important; }
+  .text-gray-500 { color: #6b7280 !important; }
+  .text-gray-900 { color: #111827 !important; }
+
+  /* Tables should have borders for print */
+  table {
+    border-collapse: collapse;
+  }
+
+  th, td {
+    border: 1px solid #e5e7eb;
+  }
+}

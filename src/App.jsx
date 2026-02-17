@@ -1,6 +1,36 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Component } from 'react';
 import VolatilityDashboard from './components/VolatilityDashboard';
 import EnhancedDashboard from './components/EnhancedDashboard';
+
+// Error boundary to catch and display errors
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('Error caught by boundary:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-8 bg-red-50 text-red-800">
+          <h1 className="text-xl font-bold mb-4">Something went wrong</h1>
+          <pre className="bg-red-100 p-4 rounded overflow-auto">
+            {this.state.error?.toString()}
+          </pre>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 import AdvancedRiskPanel from './components/AdvancedRiskPanel';
 import StressTestingPanel from './components/StressTestingPanel';
 import VolatilityForecastPanel from './components/VolatilityForecastPanel';
@@ -8,10 +38,9 @@ import HedgingRecommendations from './components/HedgingRecommendations';
 import PositionBuilder from './components/PositionBuilder';
 import VolatilitySurface3D from './components/VolatilitySurface3D';
 import CrossProductCorrelation from './components/CrossProductCorrelation';
-import SpreadPosition from './components/spread/SpreadPosition';
 
 function App() {
-  const [activeTab, setActiveTab] = useState('spread');
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [positions, setPositions] = useState([]);
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState('');
@@ -19,6 +48,7 @@ function App() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [manifestUpdateTrigger, setManifestUpdateTrigger] = useState(0);
+  const [dashboardPreloaded, setDashboardPreloaded] = useState(false);
   
   // When positions change, update products list and selected product
   useEffect(() => {
@@ -39,9 +69,9 @@ function App() {
   
   // Redirect to visible tabs if an invisible tab is accessed
   useEffect(() => {
-    const allowedTabs = ['spread', 'dashboard'];
+    const allowedTabs = ['dashboard'];
     if (!allowedTabs.includes(activeTab)) {
-      setActiveTab('spread');
+      setActiveTab('dashboard');
     }
   }, [activeTab]);
   
@@ -240,6 +270,7 @@ function App() {
   };
   
   return (
+    <ErrorBoundary>
     <div className="min-h-screen bg-gray-100">
       {/* Navigation Header */}
       <nav className="bg-white shadow-sm">
@@ -247,24 +278,14 @@ function App() {
           <div className="flex justify-between h-16">
             <div className="flex">
               <div className="flex-shrink-0 flex items-center">
-                <h1 className="text-xl font-bold text-gray-900">PROP Portfolio Analysis</h1>
+                <h1 className="text-xl font-bold text-gray-900">EU Portfolio Analysis</h1>
               </div>
               <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
-                <button 
-                  onClick={() => setActiveTab('spread')}
-                  className={`${
-                    activeTab === 'spread' ? 
-                    'border-blue-500 text-gray-900' : 
-                    'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                  } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
-                >
-                  Spread Position
-                </button>
-                <button 
+                <button
                   onClick={() => setActiveTab('dashboard')}
                   className={`${
-                    activeTab === 'dashboard' ? 
-                    'border-blue-500 text-gray-900' : 
+                    activeTab === 'dashboard' ?
+                    'border-blue-500 text-gray-900' :
                     'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                   } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
                 >
@@ -366,17 +387,8 @@ function App() {
             />
           )}
           
-          {/* Spread Position */}
-          {activeTab === 'spread' && (
-            <SpreadPosition 
-              onDataLoaded={handleDataLoaded}
-              onFileSelected={setSelectedFile}
-              manifestUpdateTrigger={manifestUpdateTrigger}
-            />
-          )}
-          
           {/* Empty state message when no positions are loaded */}
-          {activeTab !== 'dashboard' && activeTab !== 'spread' && positions.length === 0 && (
+          {activeTab !== 'dashboard' && positions.length === 0 && (
             <div className="text-center py-12 bg-white rounded-lg shadow">
               <h3 className="text-lg font-medium text-gray-900">No position data available</h3>
               <p className="mt-2 text-sm text-gray-500">
@@ -397,12 +409,13 @@ function App() {
       <footer className="bg-white border-t border-gray-200 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="text-center text-sm text-gray-500">
-            <p>PROP Portfolio Analysis — Powered by Claude 3.7</p>
+            <p>EU Portfolio Analysis — Powered by Claude 3.7</p>
             <p className="mt-1">Advanced volatility and risk analysis system with ML capabilities</p>
           </div>
         </div>
       </footer>
     </div>
+    </ErrorBoundary>
   );
 }
 

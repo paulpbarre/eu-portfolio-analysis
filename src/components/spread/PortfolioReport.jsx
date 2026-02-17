@@ -134,9 +134,9 @@ const VolBooksSection = ({ portfolios }) => {
           />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 ml-4">
             {exchangeGroups[exchange].map(({ name, product, data }) => (
-              <VolTable 
+              <VolTable
                 key={`${name}-${product}`}
-                name={name}
+                name={data.subportfolioName || name}
                 product={product}
                 data={data}
               />
@@ -148,81 +148,106 @@ const VolBooksSection = ({ portfolios }) => {
   );
 };
 
+/**
+ * Parent Portfolio Header (EU-BUTTER or EU-SMP)
+ */
+const ParentPortfolioHeader = ({ portfolioName, mtm }) => {
+  return (
+    <div className="mb-6 pb-4 border-b-2 border-gray-300">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-gray-900">{portfolioName} Portfolio</h1>
+        <MTMDisplay value={mtm} fontSize="text-lg" />
+      </div>
+    </div>
+  );
+};
+
 export const PortfolioReport = ({ portfolioData, comparisonData = null, isComparing = false }) => {
   // Define portfolio types in the order they should appear
   const portfolioTypes = ['DIRECTIONAL', 'VOL', 'CALENDAR', 'PRODUCT', 'EXCHANGE', ''];
 
-  // Determine if we should add a page break between sections
-  const shouldAddPageBreak = (index, portfolioTypes, portfolioData) => {
-    return index < portfolioTypes
-      .filter(type => Object.entries(portfolioData)
-        .some(([name]) => getNormalizedPortfolioType(name) === type)
-      ).length - 1;
+  // Group subportfolios by parent portfolio
+  const groupByParentPortfolio = () => {
+    const groups = {
+      'EU-BUTTER': {},
+      'EU-SMP': {}
+    };
+
+    Object.entries(portfolioData).forEach(([subportfolio, data]) => {
+      const parent = data.parentPortfolio || 'EU-BUTTER'; // Default if not set
+      if (groups[parent]) {
+        groups[parent][subportfolio] = data;
+      }
+    });
+
+    return groups;
+  };
+
+  const portfolioGroups = groupByParentPortfolio();
+
+  // Render a single parent portfolio section
+  const renderParentPortfolioSection = (parentName, subportfolios) => {
+    if (Object.keys(subportfolios).length === 0) return null;
+
+    // Calculate total MTM for this parent portfolio
+    const totalMTM = Object.values(subportfolios).reduce((total, data) => total + data.mtm, 0);
+
+    // Get all portfolios and separate VOL from others
+    const allPortfolios = Object.entries(subportfolios);
+    const volPortfolios = allPortfolios.filter(([name, data]) =>
+      getNormalizedPortfolioType(data.subportfolioName || name) === 'VOL'
+    );
+    const regularPortfolios = allPortfolios.filter(([name, data]) =>
+      getNormalizedPortfolioType(data.subportfolioName || name) !== 'VOL'
+    );
+
+    return (
+      <div key={parentName} className="mb-12">
+        <ParentPortfolioHeader portfolioName={parentName} mtm={totalMTM} />
+
+        {/* Display all cards in a grid without book type headers */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Regular portfolios (DIRECTION, EXCHANGESPREAD, etc.) */}
+          {regularPortfolios.map(([name, data]) => {
+            const portfolioType = getNormalizedPortfolioType(data.subportfolioName || name);
+            return (
+              <div key={name}>
+                <RegularTable
+                  name={data.subportfolioName || name}
+                  data={data}
+                  showNotional={['PRODUCT', 'EXCHANGE'].includes(portfolioType)}
+                  comparisonData={comparisonData?.[name]}
+                  isComparing={isComparing}
+                />
+              </div>
+            );
+          })}
+
+          {/* VOL portfolios (VOLATILITY) */}
+          {volPortfolios.map(([name, data]) => {
+            // Convert Set to Array if needed
+            const productsArray = Array.isArray(data.products) ? data.products : Array.from(data.products);
+            return (
+              <div key={name}>
+                <VolTable
+                  name={data.subportfolioName || name}
+                  product={productsArray[0]}
+                  data={data}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
   };
 
   return (
     <>
-      {portfolioTypes.map((portfolioType, index) => {
-        // Filter portfolios by type
-        const portfolios = Object.entries(portfolioData)
-          .filter(([name]) => getNormalizedPortfolioType(name) === portfolioType);
+      {renderParentPortfolioSection('EU-BUTTER', portfolioGroups['EU-BUTTER'])}
+      <div className="pagebreak" />
+      {renderParentPortfolioSection('EU-SMP', portfolioGroups['EU-SMP'])}
 
-        if (portfolios.length === 0) return null;
-
-        // Calculate total MTM for this book type
-        const bookTypeMTM = portfolios.reduce((total, [name, data]) => {
-          // Debug logging for EXCHANGE portfolios
-          if (portfolioType === 'EXCHANGE') {
-            console.log(`EXCHANGE Portfolio: ${name}, MTM: ${data.mtm}`);
-          }
-          return total + data.mtm;
-        }, 0);
-        
-        // Debug total for EXCHANGE
-        if (portfolioType === 'EXCHANGE') {
-          console.log(`Total EXCHANGE MTM: ${bookTypeMTM}`);
-          console.log(`Expected: $1,556,543, Actual: $${bookTypeMTM.toLocaleString()}, Difference: $${(1556543 - bookTypeMTM).toLocaleString()}`);
-        }
-
-        return (
-          <div key={portfolioType}>
-            <SectionContainer portfolioType={portfolioType}>
-              {portfolioType && (
-                <PortfolioTypeHeader 
-                  title={portfolioType} 
-                  mtm={bookTypeMTM}
-                />
-              )}
-              
-              {/* Ensure tables are rendered right after the header with consistent spacing */}
-              <div className="mt-4">
-                {portfolioType === 'VOL' ? (
-                  <VolBooksSection portfolios={portfolios} />
-                ) : (
-                  <div className={`grid ${portfolioType === 'DIRECTIONAL' ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'} gap-4`}>
-                    {portfolios.map(([name, data]) => (
-                      <div key={name} className={portfolioType === 'DIRECTIONAL' ? 'col-span-1' : ''}>
-                        <RegularTable 
-                          name={name}
-                          data={data}
-                          showNotional={['PRODUCT', 'EXCHANGE'].includes(portfolioType)}
-                          comparisonData={comparisonData?.[name]}
-                          isComparing={isComparing}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </SectionContainer>
-            
-            {shouldAddPageBreak(index, portfolioTypes, portfolioData) && (
-              <div className="pagebreak" />
-            )}
-          </div>
-        );
-      })}
-      
       {/* Print footer with page number */}
       <div className="print-footer">
         Page <span className="pageNumber"></span>
